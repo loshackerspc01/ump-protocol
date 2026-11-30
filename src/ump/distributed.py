@@ -3,6 +3,10 @@
 from typing import Protocol
 
 
+class Retryable(ValueError):
+    """A pure handler can safely run as a fresh attempt."""
+
+
 class MessageDelivery(Protocol):
     subject: str
     data: bytes

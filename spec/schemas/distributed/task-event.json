@@ -104,6 +104,11 @@
               "task.completed",
               "task.failed"
             ]
+          },
+          "source_service": {
+            "not": {
+              "const": "runtime"
+            }
           }
         },
         "required": [

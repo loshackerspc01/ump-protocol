@@ -2,6 +2,7 @@
 
 from contextlib import asynccontextmanager
 from hmac import compare_digest
+import os
 
 from fastapi import Depends, Header, HTTPException
 from psycopg.types.json import Jsonb
@@ -89,3 +90,16 @@ def discover(
     if row is None:
         raise HTTPException(404, "Capability unavailable")
     return row["manifest"]
+
+
+# The 0.1 binding remains available on either Compose profile.
+if os.environ.get("UMP_DISTRIBUTED") == "1":
+    from services.distributed import registry as distributed_registry
+
+    @app.post("/distributed/manifests", dependencies=[Depends(authorize_registration)])
+    def add_distributed_manifest(manifest: dict = Depends(read_document)):
+        return {"created": distributed_registry.register(manifest), "manifest": manifest}
+
+    @app.get("/distributed/capabilities/{capability}")
+    def discover_distributed(capability: str, service_id: str | None = None, version: str | None = None):
+        return distributed_registry.discover(capability, service_id, version)
