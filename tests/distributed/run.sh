@@ -1,0 +1,94 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/../.."
+
+tag=$(mktemp)
+project="ump-distributed-$(basename "$tag" | tr -cd 'a-zA-Z0-9' | tr '[:upper:]' '[:lower:]')"
+compose() {
+    if [ -n "${UMP_NETWORK_OVERRIDE:-}" ]; then
+        set -- -f "$UMP_NETWORK_OVERRIDE" "$@"
+    fi
+    docker compose -p "$project" -f compose.yaml -f compose.distributed.yaml -f tests/distributed/compose.test.yaml "$@"
+}
+cleanup() {
+    rc=$?
+    trap - EXIT
+    if [ "$rc" -ne 0 ]; then
+        compose logs --no-color --tail 70 >&2 || true
+    fi
+    compose --profile tools --profile extension --profile probes down -v --remove-orphans || rc=1
+    unlink "$tag"
+    exit "$rc"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+tool() { compose run --no-deps --rm -T tools "$@"; }
+scenario() { tool python -m distributed.scenario "$@"; }
+query() { compose exec -T postgres psql -XAt -v ON_ERROR_STOP=1 -U postgres -d ump "$@"; }
+
+compose up --build -d --wait --wait-timeout 120
+compose build tools storage-probe
+compose --profile extension up --build -d --wait --wait-timeout 120 echo
+
+pending=$(scenario create waiting-capability)
+scenario state "$pending" WAITING_CAPABILITY
+scenario register echo
+scenario completed "$pending" waiting-capability
+expired=$(scenario capability-timeout)
+scenario expired "$expired"
+tool python -m unittest discover -s tests/distributed -p 'test_*.py' -v
+
+compose exec -T analyzer python -c '
+import sys
+exec(sys.stdin.read(), {"__name__": "__main__"})
+' direct < tests/distributed/probes.py
+compose exec -T echo python -m distributed.probes acl
+compose exec -T echo python -m distributed.probes invalid
+
+compose stop outbox-dispatcher
+outbox=$(scenario create durable-outbox)
+scenario state "$outbox" DISPATCHED
+pending_rows=$(query -v workflow="$outbox" <<'SQL'
+SELECT count(*) FROM distributed.outbox
+WHERE subject='ump.command.echo.0_2_0' AND sent_at IS NULL AND body->>'workflow_id'=:'workflow';
+SQL
+)
+[ "$pending_rows" -eq 1 ]
+compose restart runtime orchestrator nats
+compose start outbox-dispatcher
+scenario completed "$outbox" durable-outbox
+
+restarted=$(scenario create slow-first 6)
+scenario state "$restarted" RUNNING
+compose restart echo
+scenario completed "$restarted" slow-first 2
+query -v workflow="$restarted" <<'SQL' | compose exec -T echo python -m distributed.probes late
+SELECT body FROM distributed.outbox
+WHERE subject='ump.command.echo.0_2_0' AND body->>'workflow_id'=:'workflow' AND body->>'attempt'='1';
+SQL
+
+compose stop echo
+early=$(scenario create out-of-order)
+scenario state "$early" DISPATCHED
+query -v workflow="$early" <<'SQL' | compose run --no-deps --rm -T echo python -m distributed.probes early
+SELECT body FROM distributed.outbox WHERE subject='ump.command.echo.0_2_0' AND body->>'workflow_id'=:'workflow';
+SQL
+compose restart nats
+compose start echo
+scenario completed "$early" out-of-order
+
+corrupt=$(scenario create slow-first)
+scenario state "$corrupt" RUNNING
+compose stop orchestrator
+artifact=$(scenario wait-artifact "$corrupt")
+compose run --no-deps --rm -T storage-probe python -m distributed.probes corrupt "$artifact"
+compose start orchestrator
+scenario corrupt-rejected "$corrupt"
+
+compose up -d --force-recreate --no-deps --wait --wait-timeout 70 object-storage artifact-store
+scenario completed "$outbox" durable-outbox
+deleted=$(scenario delete "$outbox")
+compose run --no-deps --rm -T storage-probe python -m distributed.probes deleted "$deleted"
+query < tests/distributed/assertions.sql
