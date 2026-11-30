@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.3/factory-approval.json",
+  "type": "object",
+  "properties": {
+    "request_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "image_digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}(?![\\s\\S])"
+    },
+    "config_digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}(?![\\s\\S])"
+    },
+    "candidate_digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}(?![\\s\\S])"
+    },
+    "validation_digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}(?![\\s\\S])"
+    },
+    "specification_digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}(?![\\s\\S])"
+    },
+    "environment": {
+      "const": "compose-trusted"
+    },
+    "policy_version": {
+      "const": "trusted-template/1"
+    },
+    "reviewer": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "permissions": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/permissions"
+    },
+    "expires_at": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/timestamp"
+    }
+  },
+  "required": [
+    "request_id",
+    "image_digest",
+    "config_digest",
+    "candidate_digest",
+    "validation_digest",
+    "specification_digest",
+    "environment",
+    "policy_version",
+    "reviewer",
+    "permissions",
+    "expires_at"
+  ],
+  "additionalProperties": false
+}

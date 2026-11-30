@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.3/factory-statistics.json",
+  "type": "object",
+  "properties": {
+    "words": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4096
+    },
+    "characters": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4096
+    },
+    "mean_word_length_hundredths": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 409600
+    }
+  },
+  "required": [
+    "words",
+    "characters",
+    "mean_word_length_hundredths"
+  ],
+  "additionalProperties": false
+}
