@@ -1,4 +1,5 @@
 from ump import Manifest, Runtime, Task, Ref
+from ump.text import normalize
 
 
 def provision(capability):
@@ -10,7 +11,7 @@ def provision(capability):
 
 runtime = Runtime(provision)
 runtime.register(Manifest("normalize", "0.1.0", "text.normalize", {"text": str}, {"text": str}),
-                 lambda data: {"text": " ".join(data["text"].split())})
+                 normalize)
 workflow = [Task("a", "text.normalize", {"text": " UMP   connects services "}),
             Task("b", "text.count_words", {"text": Ref("a", "text")})]
 for _ in range(2):
