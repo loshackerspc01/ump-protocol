@@ -6,7 +6,7 @@ Compose development environment, separate HTTP Registry and Runtime, PostgreSQL 
 
 ## 2. Distributed Communication
 
-Implement the NATS JetStream binding with redelivery, bounded retries, dead-letter handling and consumer deduplication. Add an outbox dispatcher, S3-compatible artifact storage with scoped access, and durable DAG scheduling with parallel tasks and recovery. Demonstrate two independently containerized capabilities exchanging an authorized artifact reference. Evaluate CloudEvents, AsyncAPI, and OpenTelemetry.
+The 0.2 reference runs a durable DAG on NATS JetStream with a transactional outbox, persistent inbox, version pins, cancellation and deadlines. It exchanges authorized S3 artifact references among four isolated sample workers. The [delivery report](docs/architecture/distributed-communication.md) records implemented coverage and constraints.
 
 ## 3. Dynamic Service Factory
 

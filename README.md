@@ -2,7 +2,26 @@
 
 UMP is an experimental interoperability protocol for discovering and composing services. The [0.1 draft](spec/UMP-0.1.md) defines the contracts. This repository also provides a container-native development reference.
 
-## Start and run a request
+## Start the distributed reference
+
+Use Docker Engine and Compose with support for `up --wait`. The distributed profile uses the 0.2 contracts alongside the 0.1 HTTP profile.
+
+```sh
+ump() { docker compose -f compose.yaml -f compose.distributed.yaml "$@"; }
+ump up --build -d --wait
+ump run --build --rm tools python examples/distributed_demo.py demo
+ump down
+```
+
+The demo registers the four approved manifests and runs Extractor → Analyzer and Classifier → Aggregator. It prints the verified result and artifact digest. Use `distributed_demo.py register`, `submit`, `status WORKFLOW_ID`, and `result WORKFLOW_ID` to run the steps individually. The [architecture report](docs/architecture/distributed-communication.md) describes the workflow API, fault scenarios, and service boundaries. See the [worker guide](docs/worker-sdk.md) to add a service.
+
+```sh
+sh tests/distributed/run.sh
+```
+
+The distributed test runner creates a disposable Compose project. On an engine whose automatic network pool is exhausted, supply a local `UMP_NETWORK_OVERRIDE` Compose file with unused IPAM subnets for the existing networks. Keep the volume set when stopping the development project to retain PostgreSQL, JetStream, and S3 data.
+
+## Start and run a 0.1 request
 
 Use Docker Engine with the Docker Compose plugin that supports `up --wait`. Docker Desktop includes both. The development reference needs no host language or database installation.
 
