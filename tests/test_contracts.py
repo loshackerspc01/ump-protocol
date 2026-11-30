@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 from uuid import uuid4
 
 from jsonschema import Draft202012Validator
@@ -6,21 +7,7 @@ from jsonschema import Draft202012Validator
 from services.builtin import NORMALIZER
 from services.contracts import ContractError, SCHEMAS, check
 from services.runtime.app import terminal_messages
-from unittest.mock import patch
-
-
-def request():
-    return {
-        "protocol_version": "0.1",
-        "schema_version": "1",
-        "message_type": "execution.request",
-        "message_id": str(uuid4()),
-        "correlation_id": str(uuid4()),
-        "source_service": "test",
-        "timestamp": "2026-11-30T15:00:00Z",
-        "capability": "text.normalize",
-        "payload": {"text": " UMP    test "},
-    }
+from fixtures import request
 
 
 class ContractTests(unittest.TestCase):
@@ -44,6 +31,7 @@ class ContractTests(unittest.TestCase):
         for invalid in (
             {"protocol_version": "0.2"}, {"timestamp": "2026-02-31T15:00:00Z"}, {"message_id": "not-uuid"},
             {"target_service": "normalize"}, {"workflow_id": str(uuid4())}, {"unexpected": 1},
+            {"trace_context": {"traceparent": f"00-{'0' * 32}-{'1' * 16}-01"}},
         ):
             with self.subTest(invalid=invalid), self.assertRaises(ContractError):
                 check("execution-request", req | invalid)

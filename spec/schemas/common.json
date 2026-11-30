@@ -57,7 +57,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 55,
-          "pattern": "^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}(?![\\s\\S])"
+          "pattern": "^00-(?!0{32}-)[0-9a-f]{32}-(?!0{16}-)[0-9a-f]{16}-[0-9a-f]{2}(?![\\s\\S])"
         },
         "tracestate": {
           "type": "string",

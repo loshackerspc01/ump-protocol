@@ -4,7 +4,7 @@
 BEGIN;
 CREATE ROLE ump_registry LOGIN PASSWORD :'registry_password';
 CREATE ROLE ump_runtime LOGIN PASSWORD :'runtime_password';
-REVOKE CONNECT, TEMPORARY ON DATABASE ump FROM PUBLIC;
+REVOKE CONNECT, TEMPORARY ON DATABASE ump, postgres, template1 FROM PUBLIC;
 GRANT CONNECT ON DATABASE ump TO ump_registry, ump_runtime;
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 

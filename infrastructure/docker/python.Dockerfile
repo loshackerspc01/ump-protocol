@@ -19,6 +19,7 @@ COPY spec/schemas/ /app/spec/schemas/
 USER 999:999
 
 FROM app AS tools
+ENV PYTHONPATH=/app/src:/app:/app/tests
 COPY tests/ /app/tests/
 COPY examples/ /app/examples/
 CMD ["python", "-m", "unittest", "discover", "-s", "tests", "-v"]

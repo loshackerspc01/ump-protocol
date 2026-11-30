@@ -35,8 +35,14 @@ def verify():
     print("Manifest, execution, replay and artifact survived container replacement")
 
 
+def registry_offline():
+    fixture = json.load(sys.stdin)
+    assert http(RUNTIME + "/healthz")[0] == 503
+    assert http(RUNTIME + "/executions", request())[0] == 503
+    code, body = http(RUNTIME + "/executions", fixture["request"])
+    assert (code, json.loads(body)) == (200, fixture["response"])
+    print("Runtime refuses new discovery and replays committed results while Registry is offline")
+
+
 if __name__ == "__main__":
-    if sys.argv[1] == "write":
-        write()
-    else:
-        verify()
+    {"write": write, "verify": verify, "registry-offline": registry_offline}[sys.argv[1]]()

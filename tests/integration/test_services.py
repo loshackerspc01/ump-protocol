@@ -9,7 +9,7 @@ from uuid import uuid4
 
 from services.builtin import NORMALIZER
 from services.contracts import check
-from test_contracts import request
+from fixtures import request
 
 REGISTRY = "http://registry:8080"
 RUNTIME = "http://runtime:8080"

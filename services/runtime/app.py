@@ -43,7 +43,6 @@ def terminal_messages(request: dict, manifest: dict, execution_id: str):
     response.update(
         message_type="execution.response",
         message_id=str(uuid4()),
-        timestamp=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         causation_id=request["message_id"],
         execution_id=execution_id,
         source_service="runtime",
@@ -73,6 +72,7 @@ def terminal_messages(request: dict, manifest: dict, execution_id: str):
             "permissions": ["runtime-client:read"],
             "retention": "development-manual",
         }])
+    response["timestamp"] = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     event = {
         **response,
         "message_type": "execution.completed" if artifact is not None else "execution.failed",

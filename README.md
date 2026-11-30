@@ -4,7 +4,7 @@ UMP is an experimental interoperability protocol for discovering and composing s
 
 ## Start and run a request
 
-Use Docker Engine with the Docker Compose v2 plugin or a newer compatible version. Docker Desktop includes both. The development reference needs no host language or database installation.
+Use Docker Engine with the Docker Compose plugin that supports `up --wait`. Docker Desktop includes both. The development reference needs no host language or database installation.
 
 ```sh
 docker compose up --build -d --wait
