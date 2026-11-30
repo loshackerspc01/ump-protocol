@@ -5,7 +5,8 @@ BEGIN
         OR NOT EXISTS (SELECT 1 FROM distributed.inbox WHERE outcome = 'stale')
         OR NOT EXISTS (SELECT 1 FROM distributed.quarantine WHERE reason = 'invalid-envelope')
         OR NOT EXISTS (SELECT 1 FROM distributed.outbox WHERE subject = 'ump.dead.task.dead_lettered' AND sent_at IS NOT NULL)
-        OR NOT EXISTS (SELECT 1 FROM distributed.outbox WHERE subject = 'ump.dead.message' AND sent_at IS NOT NULL) THEN
+        OR NOT EXISTS (SELECT 1 FROM distributed.outbox WHERE subject = 'ump.dead.message' AND sent_at IS NOT NULL)
+        OR NOT EXISTS (SELECT 1 FROM distributed.outbox WHERE subject = 'ump.event.artifact.expired') THEN
         RAISE EXCEPTION 'Missing broker dedupe, stale/out-of-order, quarantine, or dead-letter evidence';
     END IF;
     IF EXISTS (

@@ -64,20 +64,10 @@ def plan(db, workflow, task, tasks, capacity):
         return 0
 
     if task["binding"] is None:
-        try:
-            binding = resolve(task["spec"], trace=workflow["trace_context"])
-        except HTTPException:
-            return 0
-        if binding is None:
-            if task["state"] != "WAITING_CAPABILITY":
-                transition(db, task, "WAITING_CAPABILITY")
-                capability_event(db, workflow, task, "capability.requested")
-            return 0
-        db.execute("UPDATE distributed.tasks SET binding = %s WHERE workflow_id = %s AND id = %s",
-                   (Jsonb(binding), workflow["id"], task["id"]))
-        task["binding"] = binding
-        if task["state"] == "WAITING_CAPABILITY":
-            capability_event(db, workflow, task, "capability.available")
+        if task["state"] != "WAITING_CAPABILITY":
+            transition(db, task, "WAITING_CAPABILITY")
+            capability_event(db, workflow, task, "capability.requested")
+        return 0
 
     try:
         validate_binding(task["spec"], task["binding"], {key: row["binding"] for key, row in tasks.items()})
@@ -132,6 +122,61 @@ def tick() -> bool:
         settle_workflow(db, workflow, tasks)
         db.execute("UPDATE distributed.workflows SET next_scan = now() + interval '300 milliseconds' WHERE id = %s", (workflow["id"],))
         return True
+
+
+def reconcile_capabilities():
+    # Network discovery stays outside the scheduler locks. A Registry outage
+    # cannot stop already-pinned tasks in this or another workflow.
+    with connect("ump_runtime") as db:
+        waiting = db.execute("""
+            SELECT t.workflow_id, t.id, t.spec, w.trace_context
+            FROM distributed.tasks t JOIN distributed.workflows w ON w.id = t.workflow_id
+            WHERE t.state = 'WAITING_CAPABILITY' AND w.status = 'RUNNING' AND w.deadline > now()
+            ORDER BY w.created_at, t.id
+        """).fetchall()
+    resolved = {}
+    for entry in waiting:
+        spec = entry["spec"]
+        key = tuple(spec.get(field) for field in ("capability", "target_service", "service_version"))
+        if key not in resolved:
+            try:
+                resolved[key] = resolve(spec, trace=entry["trace_context"])
+            except HTTPException:
+                return
+        binding = resolved[key]
+        if binding is None:
+            continue
+        with connect("ump_runtime") as db:
+            workflow = db.execute("""
+                SELECT * FROM distributed.workflows WHERE id = %s AND status = 'RUNNING' AND deadline > now()
+                FOR UPDATE
+            """, (entry["workflow_id"],)).fetchone()
+            if workflow is None:
+                continue
+            tasks = read_tasks(db, workflow["id"])
+            task = tasks[entry["id"]]
+            if task["state"] != "WAITING_CAPABILITY" or task["binding"] is not None:
+                continue
+            try:
+                validate_binding(spec, binding, {key: row["binding"] for key, row in tasks.items()})
+            except ContractError:
+                transition(db, task, "FAILED", error=INCOMPATIBLE)
+                task_event(db, workflow, task, "task.failed", error=INCOMPATIBLE)
+                settle_workflow(db, workflow, tasks)
+            else:
+                db.execute("UPDATE distributed.tasks SET binding = %s WHERE workflow_id = %s AND id = %s",
+                           (Jsonb(binding), workflow["id"], task["id"]))
+                capability_event(db, workflow, task, "capability.available")
+                db.execute("UPDATE distributed.workflows SET next_scan = now() WHERE id = %s", (workflow["id"],))
+
+
+async def capability_loop():
+    while True:
+        try:
+            await asyncio.to_thread(reconcile_capabilities)
+        except psycopg.OperationalError:
+            log.warning("Capability reconciliation waiting for database")
+        await asyncio.sleep(0.5)
 
 
 def quarantine(db, subject, receipt, reason):
@@ -297,6 +342,7 @@ async def run():
         async with asyncio.TaskGroup() as tasks:
             tasks.create_task(planning_loop(transport))
             tasks.create_task(consume(transport))
+            tasks.create_task(capability_loop())
     finally:
         await transport.disconnect()
 

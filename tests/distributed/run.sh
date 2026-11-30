@@ -57,8 +57,12 @@ SQL
 )
 [ "$pending_rows" -eq 1 ]
 compose restart runtime orchestrator nats
+compose up -d --wait --wait-timeout 60 runtime orchestrator
+compose stop registry
 compose start outbox-dispatcher
 scenario completed "$outbox" durable-outbox
+compose start registry
+compose up -d --wait --wait-timeout 60 registry
 
 restarted=$(scenario create slow-first 6)
 scenario state "$restarted" RUNNING
@@ -91,4 +95,13 @@ compose up -d --force-recreate --no-deps --wait --wait-timeout 70 object-storage
 scenario completed "$outbox" durable-outbox
 deleted=$(scenario delete "$outbox")
 compose run --no-deps --rm -T storage-probe python -m distributed.probes deleted "$deleted"
+query -v workflow="$pending" <<'SQL'
+UPDATE artifact.objects SET expires_at=now()
+WHERE id=(SELECT execution_id FROM distributed.tasks WHERE workflow_id=:'workflow' AND id='echo');
+SQL
+expired_artifact=$(query -v workflow="$pending" <<'SQL'
+SELECT execution_id FROM distributed.tasks WHERE workflow_id=:'workflow' AND id='echo';
+SQL
+)
+compose run --no-deps --rm -T storage-probe python -m distributed.probes deleted "$expired_artifact"
 query < tests/distributed/assertions.sql
