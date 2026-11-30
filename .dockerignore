@@ -10,6 +10,11 @@
 !spec/schemas/*.json
 !spec/schemas/distributed/
 !spec/schemas/distributed/*.json
+!spec/schemas/factory/
+!spec/schemas/factory/*.json
+!templates/
+!templates/factory/
+!templates/factory/*.py
 !infrastructure/
 !infrastructure/docker/
 !infrastructure/docker/*.py
@@ -18,6 +23,10 @@
 !infrastructure/docker/phase2/
 !infrastructure/docker/phase2/*.py
 !infrastructure/docker/phase2/*.sql
+!infrastructure/docker/phase3/
+!infrastructure/docker/phase3/*.py
+!infrastructure/docker/phase3/*.sql
+!infrastructure/docker/phase3/*.yaml
 !examples/
 !examples/*.py
 !tests/

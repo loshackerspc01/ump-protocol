@@ -1,0 +1,197 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.3/factory-request.json",
+  "type": "object",
+  "properties": {
+    "capability_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "input_schema": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uri"
+    },
+    "output_schema": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uri"
+    },
+    "dependencies": {
+      "type": "object",
+      "maxProperties": 8,
+      "propertyNames": {
+        "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+      },
+      "additionalProperties": {
+        "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uri"
+      }
+    },
+    "service_version": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/version"
+    },
+    "capability_request_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 360
+    },
+    "functional_requirements": {
+      "type": "array",
+      "maxItems": 6,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 160
+      }
+    },
+    "acceptance_criteria": {
+      "type": "array",
+      "maxItems": 6,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 160
+      }
+    },
+    "required_permissions": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/permissions"
+    },
+    "allowed_dependencies": {
+      "type": "array",
+      "maxItems": 12,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      }
+    },
+    "resource_limits": {
+      "type": "object",
+      "properties": {
+        "cpu_millis": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 1000
+        },
+        "memory_mib": {
+          "type": "integer",
+          "minimum": 32,
+          "maximum": 256
+        },
+        "storage_mib": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "timeout_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        }
+      },
+      "required": [
+        "cpu_millis",
+        "memory_mib",
+        "storage_mib",
+        "timeout_seconds"
+      ],
+      "additionalProperties": false
+    },
+    "security_constraints": {
+      "type": "object",
+      "properties": {
+        "network": {
+          "const": "ump-only"
+        },
+        "idempotency": {
+          "const": "pure"
+        }
+      },
+      "required": [
+        "network",
+        "idempotency"
+      ],
+      "additionalProperties": false
+    },
+    "requested_by": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "workflow_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "task_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "correlation_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "priority": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3
+    },
+    "expiration": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/timestamp"
+    },
+    "generation_budget": {
+      "type": "object",
+      "properties": {
+        "generations": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1
+        },
+        "builds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2
+        },
+        "repairs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 0
+        },
+        "tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 0
+        },
+        "cost_micros": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 0
+        }
+      },
+      "required": [
+        "generations",
+        "builds",
+        "repairs",
+        "tokens",
+        "cost_micros"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "capability_id",
+    "input_schema",
+    "output_schema",
+    "dependencies",
+    "service_version",
+    "capability_request_id",
+    "description",
+    "functional_requirements",
+    "acceptance_criteria",
+    "required_permissions",
+    "allowed_dependencies",
+    "resource_limits",
+    "security_constraints",
+    "requested_by",
+    "correlation_id",
+    "priority",
+    "expiration",
+    "generation_budget"
+  ],
+  "additionalProperties": false
+}

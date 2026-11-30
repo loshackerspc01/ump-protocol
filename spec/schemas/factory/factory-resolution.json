@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.3/factory-resolution.json",
+  "type": "object",
+  "properties": {
+    "capability_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "input_schema": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uri"
+    },
+    "output_schema": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uri"
+    },
+    "dependencies": {
+      "type": "object",
+      "maxProperties": 8,
+      "propertyNames": {
+        "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+      },
+      "additionalProperties": {
+        "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uri"
+      }
+    },
+    "service_version": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/version"
+    }
+  },
+  "required": [
+    "capability_id",
+    "input_schema",
+    "output_schema",
+    "dependencies"
+  ],
+  "additionalProperties": false
+}

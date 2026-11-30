@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.3/factory-event.json",
+  "type": "object",
+  "properties": {
+    "protocol_version": {
+      "const": "0.2"
+    },
+    "schema_version": {
+      "const": "1"
+    },
+    "message_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "message_type": {
+      "enum": [
+        "capability.resolving",
+        "capability.existing_found",
+        "capability.composition_found",
+        "capability.provisioning",
+        "capability.available",
+        "capability.failed",
+        "capability.expired",
+        "capability.cancelled",
+        "factory.requested",
+        "factory.design_started",
+        "factory.design_completed",
+        "factory.generation_started",
+        "factory.generation_completed",
+        "factory.generation_failed",
+        "build.requested",
+        "build.started",
+        "build.completed",
+        "build.failed",
+        "validation.started",
+        "validation.completed",
+        "validation.failed",
+        "security.scan_completed",
+        "security.scan_failed",
+        "policy.evaluated",
+        "approval.requested",
+        "approval.granted",
+        "approval.denied",
+        "approval.expired",
+        "deployment.requested",
+        "deployment.started",
+        "deployment.healthy",
+        "deployment.failed",
+        "deployment.rolled_back",
+        "deployment.quarantined",
+        "service.activated",
+        "service.deprecated",
+        "service.revoked",
+        "service.retired"
+      ]
+    },
+    "timestamp": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/timestamp"
+    },
+    "correlation_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "source_service": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "capability_request_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "capability_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "image_digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}(?![\\s\\S])"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "workflow_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "task_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    }
+  },
+  "required": [
+    "protocol_version",
+    "schema_version",
+    "message_id",
+    "message_type",
+    "timestamp",
+    "correlation_id",
+    "source_service",
+    "capability_request_id",
+    "capability_id",
+    "payload"
+  ],
+  "additionalProperties": false
+}

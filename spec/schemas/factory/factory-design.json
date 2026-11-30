@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.3/factory-design.json",
+  "type": "object",
+  "properties": {
+    "request": {
+      "$ref": "factory-request.json"
+    },
+    "manifest": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.2/distributed-manifest.json"
+    },
+    "template": {
+      "const": "statistics-v1"
+    },
+    "risk": {
+      "const": "LOW"
+    },
+    "health_path": {
+      "const": "/healthz"
+    },
+    "error_policy": {
+      "const": "structured-permanent-or-retryable"
+    },
+    "artifact_access": {
+      "const": "attempt-grants"
+    },
+    "base_sdk": {
+      "const": "ump-reference-distributed-sdk"
+    },
+    "policy_version": {
+      "const": "trusted-template/1"
+    }
+  },
+  "required": [
+    "request",
+    "manifest",
+    "template",
+    "risk",
+    "health_path",
+    "error_policy",
+    "artifact_access",
+    "base_sdk",
+    "policy_version"
+  ],
+  "additionalProperties": false
+}

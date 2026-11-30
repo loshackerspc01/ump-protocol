@@ -1,0 +1,176 @@
+x-factory-build: &factory-build
+  context: .
+  dockerfile: infrastructure/docker/distributed.Dockerfile
+  target: app
+
+x-factory-restricted: &restricted
+  user: "999:999"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 64
+  cpus: 1
+  mem_limit: 256m
+
+x-factory-api: &factory-api
+  <<: *restricted
+  profiles: [factory]
+  build: *factory-build
+  restart: on-failure
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+  environment:
+    UMP_DB_HOST: postgres
+  networks: [reference, factory-db]
+  healthcheck:
+    test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/healthz', timeout=4)"]
+    interval: 3s
+    timeout: 5s
+    retries: 20
+
+x-factory-worker: &factory-worker
+  <<: *factory-api
+  command: ["python", "-m", "uvicorn", "services.workers.app:app", "--host", "0.0.0.0", "--port", "8080", "--no-proxy-headers", "--limit-concurrency", "8"]
+  depends_on:
+    bus-init:
+      condition: service_completed_successfully
+    artifact-store:
+      condition: service_healthy
+  networks: [bus, artifacts]
+
+services:
+  mesh-init:
+    environment: {UMP_FACTORY: "1"}
+    volumes:
+      - p3-normalizer:/run/ump/normalizer
+      - p3-report-generator:/run/ump/report-generator
+      - p3-stats-v1:/run/ump/stats-v1
+      - p3-stats-v2:/run/ump/stats-v2
+      - p3-factory:/run/ump/factory
+      - p3-builder:/run/ump/builder
+      - p3-validator:/run/ump/validator
+      - p3-policy:/run/ump/policy
+      - p3-controller:/run/ump/controller
+      - p3-operators:/run/ump/operators
+      - p3-approval:/run/ump/approval
+
+  postgres:
+    networks: [registry-db, runtime-db, artifact-db, dispatcher-db, factory-db]
+
+  migrate:
+    environment: {UMP_FACTORY: "1"}
+    volumes:
+      - p3-factory:/run/ump/factory:ro
+      - p3-builder:/run/ump/builder:ro
+      - p3-validator:/run/ump/validator:ro
+      - p3-policy:/run/ump/policy:ro
+      - p3-controller:/run/ump/controller:ro
+
+  bus-init:
+    environment: {UMP_FACTORY: "1"}
+
+  registry:
+    environment: {UMP_FACTORY: "1"}
+
+  factory:
+    <<: *factory-api
+    command: ["python", "-m", "uvicorn", "services.factory.app:app", "--host", "0.0.0.0", "--port", "8080", "--no-proxy-headers", "--limit-concurrency", "12"]
+    volumes:
+      - p3-factory:/run/ump/database:ro
+      - p2-runtime-auth:/run/ump/auth:ro
+
+  factory-policy:
+    <<: *factory-api
+    command: ["python", "-m", "uvicorn", "services.factory.policy:app", "--host", "0.0.0.0", "--port", "8080", "--no-proxy-headers", "--limit-concurrency", "8"]
+    volumes:
+      - p3-policy:/run/ump/database:ro
+      - p3-policy:/run/ump/operator:ro
+      - p3-approval:/run/ump/approval:ro
+
+  deployment-controller:
+    <<: *factory-api
+    command: ["python", "-m", "uvicorn", "services.factory.controller:app", "--host", "0.0.0.0", "--port", "8080", "--no-proxy-headers", "--limit-concurrency", "8"]
+    networks: [reference, factory-db, artifacts, oci]
+    volumes:
+      - p3-controller:/run/ump/database:ro
+      - p3-controller:/run/ump/operator:ro
+      - p3-approval:/run/ump/approval:ro
+
+  oci-registry:
+    <<: *restricted
+    profiles: [factory]
+    build:
+      <<: *factory-build
+      target: image-registry
+    restart: on-failure
+    volumes:
+      - p3-images:/data
+    networks: [oci]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:5000/v2/', timeout=4)"]
+      interval: 3s
+      retries: 20
+
+  builder:
+    <<: *restricted
+    profiles: [factory-jobs]
+    build: *factory-build
+    environment: {UMP_DB_HOST: postgres}
+    networks: [factory-db, oci]
+    tmpfs: ["/tmp:mode=1777,size=176m"]
+    mem_limit: 512m
+    volumes:
+      - p3-builder:/run/ump/database:ro
+
+  validator:
+    <<: *restricted
+    profiles: [factory-jobs]
+    build:
+      <<: *factory-build
+      target: factory-validator
+    environment:
+      UMP_DB_HOST: postgres
+      SYFT_REGISTRY_INSECURE_USE_HTTP: "true"
+      SYFT_CHECK_FOR_APP_UPDATE: "false"
+      SYFT_PARALLELISM: "2"
+      TMPDIR: /tmp
+      HOME: /tmp
+    networks: [factory-db, oci, factory-test]
+    tmpfs: ["/tmp:mode=1777,size=512m"]
+    mem_limit: 896m
+    volumes:
+      - p3-validator:/run/ump/database:ro
+
+  normalizer:
+    <<: *factory-worker
+    environment: {UMP_WORKER: normalizer}
+    volumes: ["p3-normalizer:/run/ump/identity:ro"]
+
+  report-generator:
+    <<: *factory-worker
+    environment: {UMP_WORKER: report-generator}
+    volumes: ["p3-report-generator:/run/ump/identity:ro"]
+
+  tools:
+    volumes:
+      - p3-operators:/run/ump/operators:ro
+
+networks:
+  factory-db: {internal: true}
+  oci: {internal: true}
+  factory-test: {internal: true}
+
+volumes:
+  p3-normalizer: {}
+  p3-report-generator: {}
+  p3-stats-v1: {}
+  p3-stats-v2: {}
+  p3-factory: {}
+  p3-builder: {}
+  p3-validator: {}
+  p3-policy: {}
+  p3-controller: {}
+  p3-operators: {}
+  p3-approval: {}
+  p3-images: {}

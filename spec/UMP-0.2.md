@@ -30,3 +30,5 @@ Task state transitions MUST be protected by a transaction, lease, or equivalent 
 Use a transactional outbox or equivalent for changes that need publication. Receivers MUST assume at-least-once delivery. A broker acknowledgement and a durable outcome are separate. Bindings MUST specify limits, authentication, retry policy, and dead-letter behavior.
 
 [JetStream binding](transport/JetStream-0.2.md) · [Artifact access and retention](artifacts/0.2.md) · [Event catalog](events/0.2.md)
+
+The [0.3 Factory profile](UMP-0.3.md) governs managed bindings. Their execution continues to use the 0.2 contracts.

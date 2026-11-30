@@ -21,8 +21,8 @@ TRANSITIONS = {
     "DISPATCHED": {"RUNNING", "VALIDATING", "FAILED", "TIMED_OUT", "RETRY_SCHEDULED", "DEAD_LETTERED", "CANCELLED"},
     "RUNNING": {"VALIDATING", "FAILED", "TIMED_OUT", "RETRY_SCHEDULED", "DEAD_LETTERED", "CANCELLED"},
     "VALIDATING": {"COMPLETED", "FAILED", "TIMED_OUT", "RETRY_SCHEDULED", "DEAD_LETTERED", "CANCELLED"},
-    "RETRY_SCHEDULED": {"READY", "CANCELLED"},
-    "TIMED_OUT": {"RETRY_SCHEDULED", "DEAD_LETTERED", "CANCELLED"},
+    "RETRY_SCHEDULED": {"READY", "FAILED", "CANCELLED"},
+    "TIMED_OUT": {"RETRY_SCHEDULED", "DEAD_LETTERED", "FAILED", "CANCELLED"},
 }
 
 
@@ -99,7 +99,10 @@ def schedule_attempt(db, workflow: dict, task: dict, refs: dict) -> bool:
     binding = task["binding"]
     execution_id = str(uuid4())
     attempt = task["attempt"] + 1
-    deadline = min(workflow["deadline"], now() + timedelta(seconds=task["spec"]["timeout_seconds"]))
+    timeout = task["spec"]["timeout_seconds"]
+    if "timeout_seconds" in binding:
+        timeout = min(timeout, binding["timeout_seconds"])
+    deadline = min(workflow["deadline"], now() + timedelta(seconds=timeout))
     command = envelope("task.requested", "runtime", workflow["correlation_id"], **context(workflow),
                        task_id=task["id"], execution_id=execution_id, idempotency_key=execution_id,
                        attempt=attempt, target_service=binding["service_id"], service_version=binding["service_version"],

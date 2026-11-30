@@ -1,6 +1,7 @@
 """Run ordered, immutable development migrations as a one-shot database owner."""
 
 from hashlib import sha256
+import os
 from pathlib import Path
 
 import psycopg
@@ -11,14 +12,19 @@ from services.common import secret
 with psycopg.connect(host="postgres", dbname="ump", user="postgres", password=secret("admin/password"), connect_timeout=5) as db:
     db.execute("SELECT pg_advisory_xact_lock(721078020)")
     db.execute("CREATE TABLE IF NOT EXISTS ump_migrations (version text PRIMARY KEY, checksum text NOT NULL)")
-    for role in ("artifact", "dispatcher"):
+    roles = ("artifact", "dispatcher")
+    paths = list(Path(__file__).parent.glob("*.sql"))
+    if os.environ.get("UMP_FACTORY") == "1":
+        roles += ("factory", "builder", "validator", "policy", "controller")
+        paths += list(Path("/app/phase3").glob("*.sql"))
+    for role in roles:
         name = f"ump_{role}"
         if not db.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (name,)).fetchone():
             db.execute(sql.SQL("CREATE ROLE {} LOGIN PASSWORD {}").format(
                 sql.Identifier(name), sql.Literal(secret(f"{role}/password"))
             ))
         db.execute(sql.SQL("GRANT CONNECT ON DATABASE ump TO {}").format(sql.Identifier(name)))
-    for path in sorted(Path(__file__).parent.glob("*.sql")):
+    for path in sorted(paths):
         data = path.read_bytes()
         digest = sha256(data).hexdigest()
         previous = db.execute("SELECT checksum FROM ump_migrations WHERE version = %s", (path.name,)).fetchone()

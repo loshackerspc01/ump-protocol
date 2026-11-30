@@ -106,6 +106,10 @@ async def configure():
         else:
             await js.update_stream(config=config)
         consumers = {"runtime": "ump.result.*"} | {name: task_subject(name, "0.2.0") for name in WORKERS}
+        if os.environ.get("UMP_FACTORY") == "1":
+            consumers |= {name: task_subject(name, version) for name, version in (
+                ("normalizer", "0.2.0"), ("report-generator", "0.2.0"), ("stats-v1", "1.0.0"), ("stats-v2", "1.1.0")
+            )}
         for name, subject in consumers.items():
             await js.add_consumer(STREAM, config=api.ConsumerConfig(
                 durable_name=name, filter_subject=subject, ack_policy=api.AckPolicy.EXPLICIT,

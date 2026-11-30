@@ -46,9 +46,30 @@ def fail_attempt(db, workflow, task, error, *, timed_out=False, cause=None):
         task_event(db, workflow, task, "task.failed", cause=cause, error=error)
 
 
+def binding_available(db, binding):
+    digest = (binding or {}).get("image_digest")
+    if digest is None:
+        return True
+    db.execute("SELECT pg_advisory_xact_lock_shared(hashtextextended(%s, 721078032))", (digest,))
+    return db.execute("""
+        SELECT 1 FROM factory.active_bindings WHERE service_id=%s AND version=%s AND image_digest=%s
+    """, (binding["service_id"], binding["service_version"], digest)).fetchone() is not None
+
+
+def reject_revoked(db, workflow, task):
+    error = structured_error("service-revoked", "The pinned deployment is no longer authorized")
+    finish_attempt(db, task, "CANCELLED")
+    transition(db, task, "FAILED", error=error)
+    task_event(db, workflow, task, "task.failed", error=error)
+
+
 def plan(db, workflow, task, tasks, capacity):
     if task["state"] in TERMINAL:
         return 0
+    if not binding_available(db, task["binding"]):
+        was_active = task["state"] in ACTIVE
+        reject_revoked(db, workflow, task)
+        return -int(was_active)
     if task["state"] in ACTIVE:
         attempt = db.execute("SELECT deadline FROM distributed.attempts WHERE id = %s", (task["execution_id"],)).fetchone()
         if attempt["deadline"] <= now():
@@ -292,7 +313,11 @@ def receive(subject: str, data: bytes) -> bool:
                     quarantine(db, subject, receipt, "binding-mismatch")
                     outcome = "rejected"
                 elif attempt["deadline"] > now() and workflow["deadline"] > now():
-                    outcome = apply(db, workflow, task, attempt, event)
+                    if not binding_available(db, task["binding"]):
+                        reject_revoked(db, workflow, task)
+                        outcome = "revoked"
+                    else:
+                        outcome = apply(db, workflow, task, attempt, event)
                     current = read_tasks(db, workflow["id"])
                     settle_workflow(db, workflow, current)
                     db.execute("UPDATE distributed.workflows SET next_scan = now() WHERE id = %s", (workflow["id"],))
