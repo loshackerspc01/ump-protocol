@@ -2,9 +2,23 @@
 
 from typing import Protocol
 
+from .ports import DeploymentController
+
 
 class CodeGenerationProvider(Protocol):
     def generate(self, specification: dict) -> dict[str, str]: ...
+
+
+class ManagedDeploymentController(DeploymentController, Protocol):
+    def start(self, deployment_id: str, *, authorization: str) -> None: ...
+
+    def inspect(self, deployment_id: str) -> dict: ...
+
+    def quarantine(self, deployment_id: str, *, authorization: str) -> None: ...
+
+    def retire(self, deployment_id: str, *, authorization: str) -> None: ...
+
+    def rollback(self, deployment_id: str, *, authorization: str) -> str: ...
 
 
 class AIProvider(Protocol):

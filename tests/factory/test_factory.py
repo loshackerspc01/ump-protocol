@@ -9,7 +9,8 @@ from services.contracts import ContractError
 from services.distributed.auth import call
 from services.distributed.wire import now
 from services.factory.design import automatic_request, bundle, design, fingerprint, signature
-from services.factory.oci import layer
+from services.factory.inspection import container_evidence
+from services.factory.oci import WORKER_CMD, WORKER_ENV, layer
 from services.workers.sample import schema
 
 
@@ -39,6 +40,30 @@ class TrustedDesignTests(unittest.TestCase):
         ):
             with self.subTest(replacement=replacement), self.assertRaises(ContractError):
                 design(request() | replacement)
+
+
+    def test_inspector_rejects_expanded_container_scope(self):
+        config = "sha256:" + "1" * 64
+        image = "sha256:" + "2" * 64
+        metadata = {
+            "Image": image, "Id": "3" * 64, "State": {"Running": True},
+            "Config": {"User": "999:999", "Cmd": WORKER_CMD, "Env": WORKER_ENV + ["UMP_VALIDATE_ONLY=1"],
+                       "Labels": {"org.ump.project": "test"}},
+            "HostConfig": {"Privileged": False, "ReadonlyRootfs": True, "CapAdd": None, "CapDrop": ["ALL"],
+                           "SecurityOpt": ["no-new-privileges:true"], "Memory": 192 * 1024 * 1024,
+                           "NanoCpus": 500_000_000, "PidsLimit": 32,
+                           "Tmpfs": {"/tmp": "rw,noexec,nosuid,size=8m"}},
+            "NetworkSettings": {"Networks": {"test_factory-test": {}}}, "Mounts": [],
+        }
+        self.assertEqual(container_evidence(metadata, config, image, validation=True), "3" * 64)
+        for override in (
+            {"HostConfig": metadata["HostConfig"] | {"Privileged": True}},
+            {"NetworkSettings": {"Networks": {"test_factory-test": {}, "unapproved": {}}}},
+            {"Mounts": [{"Type": "bind", "Destination": "/run/ump/identity"}]},
+            {"Config": metadata["Config"] | {"Env": metadata["Config"]["Env"] + ["ADDITIONAL_TOKEN=fixture"]}},
+        ):
+            with self.subTest(fields=list(override)), self.assertRaises(ValueError):
+                container_evidence(metadata | override, config, image, validation=True)
 
 
 class FactoryAPITests(unittest.TestCase):

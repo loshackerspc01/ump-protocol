@@ -6,6 +6,17 @@ The separate Factory roles write requests, builds, validation, approvals, and de
 
 Trusted candidates run as UID and GID 999, with a read-only root filesystem, a bounded temporary filesystem, no host namespaces or capabilities, resource caps, and private networks. Validator reconstructs the exact OCI digest independently from the pinned SDK and the trusted recipe before import or execution. The independent conformance container receives no workload credentials and runs on a separate validation network. The builder assembles OCI bytes and never executes a candidate or a submitted Dockerfile.
 
+| Risk | Scope |
+| --- | --- |
+| LOW | Deterministic, isolated operation with bounded workflow artifacts and no external access or sensitive data |
+| MEDIUM | Scoped access to additional information or dependencies |
+| HIGH | Sensitive data, external connectivity, or persistent side effects |
+| RESTRICTED | Host administration, privileged execution, critical credentials, or policy modification |
+
+This reference admits LOW requests with the fixed approved artifact and resource profile. Other risk categories require a distinct reviewed policy and runtime.
+
 Treat Docker restrictions as defense in depth. Before enabling a real generation provider, require a dedicated stronger execution boundary such as audited gVisor, Kata Containers, or a VM. Require authenticated encrypted transport, verifiable image signatures, independently versioned vulnerability data and policy, and runtime audit before admitting untrusted code. The development profile keeps that mode disabled.
+
+Evaluate gVisor for its userspace application kernel and verify syscall compatibility with the chosen SDK. Evaluate Kata or a dedicated microVM runtime when hardware-backed isolation and a separate guest kernel are required. Both need verification on the target host and an independent engine authority. A production policy can consume digest-bound Cosign attestations and independently versioned Trivy vulnerability evidence. [gVisor](https://gvisor.dev/docs/), [Kata Containers](https://katacontainers.io/), [Cosign verification](https://docs.sigstore.dev/cosign/verifying/verify/), [Trivy SBOM scanning](https://trivy.dev/docs/latest/target/sbom/).
 
 Report security issues through the [repository Security area](https://github.com/loshackerspc01/ump-protocol/security). Keep credentials and deployment details out of public reports.
