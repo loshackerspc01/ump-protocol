@@ -1,0 +1,10 @@
+{
+  "protocol_version": "0.2",
+  "service_id": "trim",
+  "service_version": "0.2.0",
+  "capability": "sample.trim",
+  "input_schema": "https://github.com/loshackerspc01/ump-protocol/spec/0.2/sample-text.json",
+  "output_schema": "https://github.com/loshackerspc01/ump-protocol/spec/0.2/sample-text.json",
+  "dependencies": {},
+  "idempotency": "pure"
+}
