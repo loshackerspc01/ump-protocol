@@ -6,5 +6,10 @@ from .sample import SERVICES
 from .sdk import Worker
 
 identity = os.environ["UMP_WORKER"]
-manifest, handler = SERVICES[identity]
+if identity not in SERVICES:
+    from services.factory.workers import STATIC_WORKERS
+
+    manifest, handler = STATIC_WORKERS[identity]
+else:
+    manifest, handler = SERVICES[identity]
 app = Worker(manifest, handler).application()

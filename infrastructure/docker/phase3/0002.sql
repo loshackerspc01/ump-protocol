@@ -76,7 +76,7 @@ WHERE w.status = 'RUNNING' AND t.state = 'WAITING_CAPABILITY'
   AND t.spec->>'capability' = 'factory.statistics'
   AND t.spec->'dependencies' ? 'source'
   AND t.spec->'payload' = '{}'::jsonb
-  AND t.spec->'dependencies' - 'source' = '{}'::jsonb;
+  AND (t.spec->'dependencies') - 'source'::text = '{}'::jsonb;
 
 CREATE VIEW factory.active_bindings AS
 SELECT manifest->>'service_id' AS service_id, manifest->>'service_version' AS version,
@@ -89,7 +89,7 @@ GRANT SELECT ON factory.requests, factory.candidates, factory.builds TO ump_buil
 GRANT SELECT ON factory.requests, factory.candidates, factory.builds, factory.validations TO ump_validator;
 GRANT SELECT ON factory.requests, factory.candidates, factory.builds, factory.validations, factory.approvals TO ump_policy;
 GRANT SELECT ON factory.requests, factory.candidates, factory.builds, factory.validations, factory.approvals, factory.deployments TO ump_controller;
-GRANT SELECT ON factory.active_bindings TO ump_runtime, ump_registry;
+GRANT SELECT ON factory.active_bindings TO ump_runtime, ump_registry, ump_controller;
 GRANT INSERT, UPDATE ON factory.requests TO ump_factory;
 GRANT INSERT ON factory.candidates, factory.subscriptions TO ump_factory;
 GRANT INSERT, UPDATE ON factory.builds TO ump_builder;

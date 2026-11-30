@@ -8,6 +8,8 @@ from tempfile import NamedTemporaryFile
 
 ROOT = Path("/run/ump")
 WORKERS = ("extractor", "analyzer", "classifier", "aggregator", "echo")
+if os.environ.get("UMP_FACTORY") == "1":
+    WORKERS += ("normalizer", "report-generator", "stats-v1", "stats-v2")
 IDENTITIES = (*WORKERS, "runtime", "client", "observer", "dispatcher", "bus-admin")
 
 
@@ -84,3 +86,11 @@ rpc_secret = "{rpc}"
 s3_region = "garage"
 api_bind_addr = "0.0.0.0:3900"
 """)
+
+if os.environ.get("UMP_FACTORY") == "1":
+    for role in ("factory", "builder", "validator", "policy", "controller"):
+        persist(f"{role}/password", token_urlsafe(32))
+    for role in ("policy", "controller"):
+        token = persist(f"{role}/token", token_urlsafe(32))
+        replace(f"operators/{role}", token)
+    persist("approval/signing-key", token_urlsafe(48))

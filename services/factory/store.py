@@ -1,7 +1,5 @@
 """Durable evidence, audit events and shared admission predicates."""
 
-from datetime import datetime, timedelta
-
 from fastapi import HTTPException
 from psycopg.types.json import Jsonb
 
@@ -9,7 +7,7 @@ from services.common import secret
 from services.contracts import check
 from services.distributed.auth import authenticate
 from services.distributed.wire import enqueue, envelope, now
-from .design import CAPABILITY, VERSIONS, bundle, design, fingerprint
+from .design import bundle, fingerprint
 
 PUBLIC_STATES = {"AVAILABLE", "EXPIRED", "CANCELLED", "FAILED", "EXISTING_CAPABILITY_FOUND", "COMPOSITION_FOUND"}
 

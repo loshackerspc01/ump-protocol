@@ -57,7 +57,9 @@ def add_waits(db):
     rows = db.execute("""
         SELECT w.* FROM factory.waiting w LEFT JOIN factory.subscriptions s
         ON w.workflow_id=s.workflow_id AND w.task_id=s.task_id
-        WHERE s.request_id IS NULL AND w.deadline > now() AND w.source_schema = %s
+        LEFT JOIN factory.requests prior ON s.request_id=prior.id
+        WHERE (s.request_id IS NULL OR prior.state IN ('EXPIRED','CANCELLED'))
+              AND w.deadline > now() AND w.source_schema = %s
         ORDER BY w.deadline LIMIT 8
     """, (signature()["dependencies"]["source"],)).fetchall()
     for row in rows:
@@ -65,8 +67,10 @@ def add_waits(db):
         if version not in VERSIONS or row["target_service"] not in {None, VERSIONS[version]}:
             continue
         record = insert(db, automatic_request(row, uuid4(), version))
-        db.execute("INSERT INTO factory.subscriptions VALUES (%s,%s,%s) ON CONFLICT DO NOTHING",
-                   (row["workflow_id"], row["task_id"], record["id"]))
+        db.execute("""
+            INSERT INTO factory.subscriptions VALUES (%s,%s,%s)
+            ON CONFLICT (workflow_id,task_id) DO UPDATE SET request_id=excluded.request_id
+        """, (row["workflow_id"], row["task_id"], record["id"]))
 
 
 def reconcile():
@@ -113,8 +117,18 @@ def reconcile():
                     SELECT EXISTS (SELECT FROM factory.validations WHERE request_id=%s AND NOT passed)
                         OR EXISTS (SELECT FROM factory.approvals WHERE request_id=%s AND NOT granted) AS rejected
                 """, (record["id"], record["id"])).fetchone()["rejected"]
-                if rejected:
+                build = db.execute("SELECT state,attempts,lease_until FROM factory.builds WHERE request_id=%s",
+                                   (record["id"],)).fetchone()
+                exhausted = build and build["attempts"] >= document["generation_budget"]["builds"] and (
+                    build["state"] == "FAILED" or (build["state"] == "BUILDING" and build["lease_until"] <= now())
+                )
+                if rejected or exhausted:
                     update_request(db, record, "FAILED", "capability.failed")
+                elif "workflow_id" in document and deployment is None and not db.execute("""
+                    SELECT 1 FROM factory.subscriptions s JOIN factory.waiting w USING (workflow_id,task_id)
+                    WHERE s.request_id=%s
+                """, (record["id"],)).fetchone():
+                    update_request(db, record, "CANCELLED", "capability.cancelled")
 
 
 @asynccontextmanager
@@ -199,10 +213,24 @@ def status(request_id: str, principal: str = Depends(actor)):
         evidence = {}
         for section, table in (("candidate", "candidates"), ("build", "builds"), ("validation", "validations"),
                                ("approval", "approvals"), ("deployment", "deployments")):
-            row = db.execute(f"SELECT * FROM factory.{table} WHERE request_id=%s", (request_id,)).fetchone()
+            columns = "*"
+            if section == "validation":
+                columns = "request_id,image_digest,digest,passed,recorded_at,report #- '{security,sbom}' AS report"
+            row = db.execute(f"SELECT {columns} FROM factory.{table} WHERE request_id=%s", (request_id,)).fetchone()
             if row:
                 evidence[section] = {key: value for key, value in row.items() if key not in {"bundle", "signature", "lease_id"}}
     return {"state": record["state"], "request_id": request_id, **evidence}
+
+
+@app.get("/requests/{request_id}/sbom")
+def sbom(request_id: str, principal: str = Depends(actor)):
+    with connect(ROLE) as db:
+        owned(get_request(db, request_id), principal)
+        row = db.execute("SELECT report->'security'->'sbom' AS value FROM factory.validations WHERE request_id=%s",
+                         (request_id,)).fetchone()
+    if not row or row["value"] is None:
+        raise HTTPException(404, "No image inventory is available")
+    return row["value"]
 
 
 @app.post("/requests/{request_id}/cancel")

@@ -27,7 +27,7 @@ def client_token() -> str:
     return secret("identity/http")
 
 
-def call(host: str, path: str, *, method="GET", token=None, body=None, attempt=None, trace=None):
+def call(host: str, path: str, *, method="GET", token=None, body=None, attempt=None, trace=None, timeout=3):
     headers = {}
     if token is not None:
         headers["Authorization"] = "Bearer " + token
@@ -39,7 +39,7 @@ def call(host: str, path: str, *, method="GET", token=None, body=None, attempt=N
             headers["tracestate"] = trace["tracestate"]
     if body is not None:
         headers["Content-Type"] = "application/json"
-    connection = http.client.HTTPConnection(host, 8080, timeout=3)
+    connection = http.client.HTTPConnection(host, 8080, timeout=timeout)
     try:
         connection.request(method, path, body=json_bytes(body) if body is not None else None, headers=headers)
         response = connection.getresponse()
