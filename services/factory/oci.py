@@ -152,7 +152,7 @@ def base_matches(archive, pinned, config_digest, layer_names):
     return False
 
 
-def assemble(base, pinned_base, request_id, candidate):
+def assemble(base, pinned_base, request_id, candidate, *, persist=True):
     path(pinned_base)
     with tarfile.open(fileobj=base, mode="r:*") as archive:
         manifest_list = json.loads(member(archive, "manifest.json", 64 * 1024))
@@ -176,12 +176,14 @@ def assemble(base, pinned_base, request_id, candidate):
             if name.startswith("blobs/sha256/") and name != path(checksum(data)):
                 raise ValueError("SDK layer digest mismatch")
             meta = descriptor(data, LAYER + ("+gzip" if data.startswith(b"\x1f\x8b") else ""))
-            upload(CANDIDATES, meta, data)
+            if persist:
+                upload(CANDIDATES, meta, data)
             layers.append(meta)
 
     contents, diff_id = layer(candidate["bundle"])
     appended = descriptor(contents, LAYER + "+gzip")
-    upload(CANDIDATES, appended, contents)
+    if persist:
+        upload(CANDIDATES, appended, contents)
     layers.append(appended)
     config["rootfs"]["diff_ids"].append(diff_id)
     config.setdefault("history", []).append({"created_by": "UMP trusted offline OCI layer assembly"})
@@ -193,13 +195,15 @@ def assemble(base, pinned_base, request_id, candidate):
     }
     config_data = json_bytes(config)
     config_meta = descriptor(config_data, CONFIG)
-    upload(CANDIDATES, config_meta, config_data)
+    if persist:
+        upload(CANDIDATES, config_meta, config_data)
     manifest = {
         "schemaVersion": 2, "mediaType": MANIFEST, "config": config_meta, "layers": layers,
         "annotations": {"org.opencontainers.image.base.digest": pinned_base,
                         "org.ump.candidate.digest": candidate["digest"]},
     }
-    return publish(CANDIDATES, request_id, manifest), config_meta["digest"]
+    manifest_digest = publish(CANDIDATES, request_id, manifest) if persist else checksum(json_bytes(manifest))
+    return manifest_digest, config_meta["digest"]
 
 
 def promote(image_digest, tag):

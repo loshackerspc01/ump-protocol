@@ -44,18 +44,24 @@ find_image() {
     return 1
 }
 
+sdk_pin() {
+    live=$(compose ps -q factory)
+    [ -n "$live" ]
+    sdk=$(docker inspect --type container "$live" --format '{{.Image}}')
+    sdk_ref="$project-factory:latest"
+    [ "$(docker image inspect "$sdk_ref" --format '{{.Id}}')" = "$sdk" ]
+}
+
 case "$action" in
     build)
-        live=$(compose ps -q factory)
-        [ -n "$live" ]
-        sdk=$(docker inspect --type container "$live" --format '{{.Image}}')
-        sdk_ref="$project-factory:latest"
-        [ "$(docker image inspect "$sdk_ref" --format '{{.Id}}')" = "$sdk" ]
+        sdk_pin
         docker image save "$sdk_ref" | builder build "$id" "$sdk"
         ;;
     validate)
         expected=${1:-}
-        plan=$(builder identity "$id")
+        sdk_pin
+        plan=$(docker image save "$sdk_ref" | compose run --rm --no-deps -T validator \
+            python -m services.factory.validator preflight "$id" "$sdk")
         set -- $plan
         [ "$#" -eq 2 ]
         config=$1
@@ -63,7 +69,6 @@ case "$action" in
         [ -z "$expected" ] || [ "$config" = "$expected" ]
         builder export "$id" | docker image load
         image=$(find_image)
-        compose run --rm --no-deps -T validator true
         name="$project-factory-validation"
         if docker inspect --type container "$name" >/dev/null 2>&1; then
             exit 1

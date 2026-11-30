@@ -108,12 +108,6 @@ def main():
         # Acquires the same real lease without sending source or bytes to any executor.
         _, _, lease, _ = claim(request_id)
         print(lease)
-    elif command == "identity":
-        with connect(ROLE) as db:
-            get_request(db, request_id, active=True)
-            verified_candidate(db, request_id)
-            row = get_build(db, request_id)
-            print(row["config_digest"], row["image_digest"])
     elif command in {"export", "export-approved"}:
         with connect(ROLE) as db:
             get_request(db, request_id, active=True)

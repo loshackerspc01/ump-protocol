@@ -119,10 +119,34 @@ def validate(request_id, inspect):
     return report
 
 
+def preflight(request_id, base_digest):
+    """Reconstruct the exact image without executing or importing candidate bytes."""
+    with connect(ROLE) as db:
+        get_request(db, request_id, active=True)
+        candidate = verified_candidate(db, request_id)
+        built = get_build(db, request_id)
+    if built["base_digest"] != base_digest:
+        raise ValueError("The operator SDK digest does not match the build")
+    with TemporaryFile(dir="/tmp") as base:
+        while block := sys.stdin.buffer.read(1024 * 1024):
+            if base.tell() + len(block) > oci.MAX_ARCHIVE:
+                raise ValueError("SDK base archive exceeds validation budget")
+            base.write(block)
+        base.seek(0)
+        image_digest, config_digest = oci.assemble(base, base_digest, request_id, candidate, persist=False)
+    if (image_digest, config_digest) != (built["image_digest"], built["config_digest"]):
+        raise ValueError("Built image differs from the trusted SDK and file-only recipe")
+    oci.image(oci.CANDIDATES, image_digest)
+    return config_digest, image_digest
+
+
 if __name__ == "__main__":
-    request_id = sys.argv[1]
-    evidence = json.load(sys.stdin)
-    report = validate(request_id, evidence[0])
-    public = report | {"security": {key: value for key, value in report.get("security", {}).items() if key != "sbom"}}
-    print(json.dumps(public))
-    sys.exit(0 if report["passed"] else 1)
+    if sys.argv[1] == "preflight":
+        print(*preflight(*sys.argv[2:]))
+    else:
+        request_id = sys.argv[1]
+        evidence = json.load(sys.stdin)
+        report = validate(request_id, evidence[0])
+        public = report | {"security": {key: value for key, value in report.get("security", {}).items() if key != "sbom"}}
+        print(json.dumps(public))
+        sys.exit(0 if report["passed"] else 1)
