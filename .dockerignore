@@ -1,5 +1,6 @@
 **
 !requirements.lock
+!requirements-distributed.lock
 !src/
 !src/**
 !services/
@@ -7,11 +8,16 @@
 !spec/
 !spec/schemas/
 !spec/schemas/*.json
+!spec/schemas/distributed/
+!spec/schemas/distributed/*.json
 !infrastructure/
 !infrastructure/docker/
 !infrastructure/docker/*.py
 !infrastructure/docker/*.sql
 !infrastructure/docker/*.Dockerfile
+!infrastructure/docker/phase2/
+!infrastructure/docker/phase2/*.py
+!infrastructure/docker/phase2/*.sql
 !examples/
 !examples/*.py
 !tests/
