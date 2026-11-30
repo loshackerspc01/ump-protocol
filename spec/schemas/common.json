@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json",
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9._-]*(?![\\s\\S])"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 29,
+      "pattern": "^(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})(?![\\s\\S])"
+    },
+    "uuid": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![\\s\\S])"
+    },
+    "timestamp": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 35,
+      "format": "date-time",
+      "pattern": "Z(?![\\s\\S])"
+    },
+    "uri": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "format": "uri"
+    },
+    "permissions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "pattern": "^[a-z0-9][a-z0-9._:-]*(?![\\s\\S])"
+      },
+      "uniqueItems": true,
+      "maxItems": 32
+    },
+    "payload": {
+      "type": "object",
+      "maxProperties": 64
+    },
+    "trace_context": {
+      "type": "object",
+      "required": [
+        "traceparent"
+      ],
+      "properties": {
+        "traceparent": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 55,
+          "pattern": "^00-(?!0{32}-)[0-9a-f]{32}-(?!0{16}-)[0-9a-f]{16}-[0-9a-f]{2}(?![\\s\\S])"
+        },
+        "tracestate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "additionalProperties": false
+    },
+    "error": {
+      "type": "object",
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ],
+      "properties": {
+        "code": {
+          "$ref": "common.json#/$defs/identifier"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "artifact": {
+      "type": "object",
+      "required": [
+        "artifact_id",
+        "content_type",
+        "schema",
+        "sha256",
+        "owner",
+        "permissions",
+        "retention"
+      ],
+      "properties": {
+        "artifact_id": {
+          "$ref": "common.json#/$defs/uuid"
+        },
+        "content_type": {
+          "const": "application/json"
+        },
+        "schema": {
+          "$ref": "common.json#/$defs/uri"
+        },
+        "sha256": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+        },
+        "owner": {
+          "$ref": "common.json#/$defs/identifier"
+        },
+        "permissions": {
+          "$ref": "common.json#/$defs/permissions"
+        },
+        "retention": {
+          "$ref": "common.json#/$defs/identifier"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

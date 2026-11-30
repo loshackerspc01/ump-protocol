@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/execution-request.json",
+  "type": "object",
+  "required": [
+    "protocol_version",
+    "schema_version",
+    "message_type",
+    "message_id",
+    "timestamp",
+    "correlation_id",
+    "source_service",
+    "capability",
+    "payload"
+  ],
+  "properties": {
+    "protocol_version": {
+      "const": "0.1"
+    },
+    "schema_version": {
+      "const": "1"
+    },
+    "message_id": {
+      "$ref": "common.json#/$defs/uuid"
+    },
+    "timestamp": {
+      "$ref": "common.json#/$defs/timestamp"
+    },
+    "correlation_id": {
+      "$ref": "common.json#/$defs/uuid"
+    },
+    "workflow_id": {
+      "$ref": "common.json#/$defs/uuid"
+    },
+    "task_id": {
+      "$ref": "common.json#/$defs/identifier"
+    },
+    "trace_context": {
+      "$ref": "common.json#/$defs/trace_context"
+    },
+    "source_service": {
+      "$ref": "common.json#/$defs/identifier"
+    },
+    "message_type": {
+      "const": "execution.request"
+    },
+    "capability": {
+      "$ref": "common.json#/$defs/identifier"
+    },
+    "target_service": {
+      "$ref": "common.json#/$defs/identifier"
+    },
+    "service_version": {
+      "$ref": "common.json#/$defs/version"
+    },
+    "payload": {
+      "$ref": "common.json#/$defs/payload"
+    }
+  },
+  "additionalProperties": false,
+  "dependentRequired": {
+    "workflow_id": [
+      "task_id"
+    ],
+    "task_id": [
+      "workflow_id"
+    ],
+    "target_service": [
+      "service_version"
+    ],
+    "service_version": [
+      "target_service"
+    ]
+  }
+}

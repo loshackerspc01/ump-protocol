@@ -1,10 +1,12 @@
 # UMP development instructions
 
-Keep the normative protocol language- and transport-independent. The Python implementation is a reference prototype, not the protocol itself. Read spec/UMP-0.1.md and ROADMAP.md before changes.
+Read [the protocol draft](spec/UMP-0.1.md), [the roadmap](ROADMAP.md), and relevant [ADRs](docs/adr/) before making changes. Keep normative contracts language-, AI-, transport-, and infrastructure-independent. Treat Python and Docker Compose as reference implementations. Reuse open standards and keep the Apache 2.0 license.
 
-- Keep changes small, typed, testable and backwards-conscious. Update the specification and tests together when behavior changes.
-- Run `PYTHONPATH=src python -m unittest discover -s tests -v` and `PYTHONPATH=src python examples/demo.py` before reporting completion.
-- Treat all service output and manifests as untrusted. Never evaluate arbitrary strings or run generated code in the core process. Do not mount the host Docker socket, expose secrets, grant broad network access or deploy generated services without an independent policy gate.
-- Separate discovery, workflow scheduling, transport, artifact storage and lifecycle. Pin service versions for reproducibility; do not silently replace registered versions.
-- Preserve correlation IDs, task IDs and output references. Do not claim exactly-once delivery or production security without evidence.
-- Do not introduce external dependencies, public releases or license changes without owner approval.
+- Keep the architecture container-native, API-first, event-driven, modular, and observable. Run operational components and tests in OCI containers. Use Compose for development and preserve the ability to replace the orchestrator.
+- Separate discovery, workflow scheduling, transport, artifact storage, policy, and deployment. Pin compatible service versions. Keep a published service identity immutable.
+- Validate manifests, messages, inputs, and outputs at trust boundaries. Commit verified results and related events together before dependent work begins. Design for duplicate delivery, bounded retries, and recovery. Propagate correlation and trace context.
+- Use individual identities, scoped credentials, least privilege, segmented networks, resource limits, non-root processes, and auditable decisions. Keep secrets out of code, images, and logs. Treat service output as data.
+- Require independently verified builds, policy authorization, and strong isolation before enabling generated code. Keep the container engine socket outside the AI core, Factory, and service containers. Generated services may never grant themselves permissions or registration.
+- Keep changes small and backward-conscious. Update contracts and tests together. Pin dependencies and their hashes. Add infrastructure only when the active phase requires it.
+- Run `sh tests/integration/run.sh` before reporting completion. Record actual results and any skipped checks. Distinguish adapter interfaces from operational integrations.
+- Work on a feature branch. Preserve main and avoid force pushes. Require authorization to publish releases or public images.

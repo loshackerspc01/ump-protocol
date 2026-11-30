@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/manifest.json",
+  "type": "object",
+  "required": [
+    "protocol_version",
+    "service_id",
+    "service_version",
+    "capability",
+    "input_schema",
+    "output_schema",
+    "permissions"
+  ],
+  "properties": {
+    "protocol_version": {
+      "const": "0.1"
+    },
+    "service_id": {
+      "$ref": "common.json#/$defs/identifier"
+    },
+    "service_version": {
+      "$ref": "common.json#/$defs/version"
+    },
+    "capability": {
+      "$ref": "common.json#/$defs/identifier"
+    },
+    "input_schema": {
+      "$ref": "common.json#/$defs/uri"
+    },
+    "output_schema": {
+      "$ref": "common.json#/$defs/uri"
+    },
+    "permissions": {
+      "$ref": "common.json#/$defs/permissions"
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,13 +1,21 @@
 # Roadmap
 
-0.1.0-dev — local reference: manifest, discovery, DAG, results, trusted provisioning fixture and tests.
+## 1. Container-Native Foundation
 
-0.1 milestone — formal JSON Schemas, version negotiation, error envelopes, conformance fixtures, schema compatibility, stable service selection.
+Compose development environment, separate HTTP Registry and Runtime, PostgreSQL persistence, versioned JSON contracts, and containerized tests. The reference supports a trusted synchronous text execution and durable artifact lookup. The original in-process DAG and provisioning fixture remain available for testing. See the [coverage and verification report](docs/architecture/container-native-foundation.md).
 
-0.2 milestone — HTTP/event transport adapters, persistent registry and artifact store, scoped identities, durable state/outbox, deduplication, parallel scheduling and recovery tests.
+## 2. Distributed Communication
 
-0.3 milestone — lifecycle authority, candidate code generation, independent security checks, isolated builds and runtime, approval, health checks, promotion and rollback. No generated service auto-execution before these controls exist.
+Implement the NATS JetStream binding with redelivery, bounded retries, dead-letter handling and consumer deduplication. Add an outbox dispatcher, S3-compatible artifact storage with scoped access, and durable DAG scheduling with parallel tasks and recovery. Demonstrate two independently containerized capabilities exchanging an authorized artifact reference. Evaluate CloudEvents, AsyncAPI, and OpenTelemetry.
 
-0.4 milestone — adapters for existing AI/tool protocols, cross-language interoperability and published conformance suite.
+## 3. Dynamic Service Factory
 
-First success criterion: two separate service processes exchange a validated output reference via a durable workflow; a missing capability can be provisioned safely and reused in a later run.
+Implement a persisted capability lifecycle, typed service templates, reproducible isolated OCI builds, and independent contract and security validation. Add SBOMs, image signing and scanning, policy decisions, approvals, deployment health checks, rollback, quarantine, and revocation. Verify stronger isolation before enabling execution of generated code.
+
+## 4. AI Integration
+
+Integrate provider-independent planning and capability generation. Evaluate MCP and A2A adapters against concrete interoperability requirements. Add a Python SDK and validate the protocol against other languages.
+
+## 5. Production Readiness
+
+Scale the runtime and registry, add workload identities and disaster recovery, and exercise observability, conformance, and cross-language compatibility. Evaluate Kubernetes once the container reference can demonstrate a complete distributed workflow.

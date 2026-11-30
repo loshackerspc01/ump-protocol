@@ -1,0 +1,116 @@
+x-app-build: &app-build
+  context: .
+  dockerfile: infrastructure/docker/python.Dockerfile
+  target: app
+
+x-restricted: &restricted
+  user: "999:999"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 64
+  cpus: 1
+  mem_limit: 256m
+
+x-api: &api
+  <<: *restricted
+  build: *app-build
+  restart: on-failure
+  healthcheck:
+    test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/healthz', timeout=6)"]
+    interval: 5s
+    timeout: 7s
+    retries: 10
+
+services:
+  secrets:
+    <<: *restricted
+    build:
+      <<: *app-build
+      target: secrets
+    network_mode: none
+    volumes:
+      - postgres-secrets:/run/ump/admin
+      - registry-secrets:/run/ump/registry
+      - runtime-secrets:/run/ump/runtime
+      - registration-token:/run/ump/registration
+
+  postgres:
+    <<: *restricted
+    build:
+      context: .
+      dockerfile: infrastructure/docker/postgres.Dockerfile
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+    restart: on-failure
+    environment:
+      POSTGRES_DB: ump
+      POSTGRES_PASSWORD_FILE: /run/ump/admin/password
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=peer"
+      PGDATA: /var/lib/postgresql/data/ump
+    tmpfs:
+      - /var/run/postgresql:uid=999,gid=999,mode=0750
+      - /tmp:mode=1777
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - postgres-secrets:/run/ump/admin:ro
+      - registry-secrets:/run/ump/registry:ro
+      - runtime-secrets:/run/ump/runtime:ro
+    networks: [registry-db, runtime-db]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "ump"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  registry:
+    <<: *api
+    command: ["python", "-m", "uvicorn", "services.registry.app:app", "--host", "0.0.0.0", "--port", "8080", "--no-proxy-headers", "--limit-concurrency", "32"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      UMP_DB_HOST: postgres
+    volumes:
+      - registry-secrets:/run/ump/database:ro
+      - registration-token:/run/ump/registration:ro
+    networks: [reference, registry-db]
+
+  runtime:
+    <<: *api
+    command: ["python", "-m", "uvicorn", "services.runtime.app:app", "--host", "0.0.0.0", "--port", "8080", "--no-proxy-headers", "--limit-concurrency", "32"]
+    depends_on:
+      registry:
+        condition: service_healthy
+    environment:
+      UMP_DB_HOST: postgres
+      UMP_REGISTRY_HOST: registry
+    volumes:
+      - runtime-secrets:/run/ump/database:ro
+    networks: [reference, runtime-db]
+
+  tools:
+    <<: *restricted
+    profiles: [tools]
+    build:
+      <<: *app-build
+      target: tools
+    volumes:
+      - registration-token:/run/ump/registration:ro
+    networks: [reference]
+
+networks:
+  reference:
+    internal: true
+  registry-db:
+    internal: true
+  runtime-db:
+    internal: true
+
+volumes:
+  postgres-data:
+  postgres-secrets:
+  registry-secrets:
+  runtime-secrets:
+  registration-token:
