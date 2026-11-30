@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.2/sample-analysis.json",
+  "type": "object",
+  "properties": {
+    "words": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4096
+    },
+    "characters": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4096
+    }
+  },
+  "required": [
+    "words",
+    "characters"
+  ],
+  "additionalProperties": false
+}

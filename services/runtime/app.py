@@ -3,6 +3,7 @@
 from datetime import datetime, timezone
 from hashlib import sha256
 import logging
+import os
 from uuid import uuid4
 
 from fastapi import Depends, HTTPException
@@ -146,3 +147,10 @@ def get_artifact(artifact_id: str):
     if row is None:
         raise HTTPException(404, "Artifact unavailable")
     return Response(content=row["artifact"], media_type="application/json")
+
+
+# Offer the independent distributed profile on the same internal HTTP service.
+if os.environ.get("UMP_DISTRIBUTED") == "1":
+    from services.distributed.api import router
+
+    app.include_router(router)

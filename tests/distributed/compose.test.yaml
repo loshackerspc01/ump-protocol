@@ -1,0 +1,22 @@
+services:
+  echo:
+    build:
+      target: tools
+    tmpfs: ["/tmp:mode=1777"]
+    command: ["python", "-m", "uvicorn", "distributed.fault_worker:app", "--host", "0.0.0.0", "--port", "8080"]
+
+  storage-probe:
+    profiles: [probes]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/distributed.Dockerfile
+      target: tools
+    volumes:
+      - p2-object:/run/ump/object:ro
+    networks: [s3]
+    user: "999:999"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 32
+    mem_limit: 128m

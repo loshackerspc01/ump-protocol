@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.2/artifact-reference.json",
+  "type": "object",
+  "properties": {
+    "artifact_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "workflow_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "task_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "execution_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "source_service": {
+      "type": "string",
+      "maxLength": 48,
+      "pattern": "^[a-z][a-z0-9-]*(?![\\s\\S])"
+    },
+    "content_type": {
+      "const": "application/json"
+    },
+    "schema_version": {
+      "const": "1"
+    },
+    "output_schema": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uri"
+    },
+    "checksum_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}(?![\\s\\S])"
+    },
+    "size_bytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 262144
+    },
+    "created_at": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/timestamp"
+    },
+    "expires_at": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/timestamp"
+    },
+    "storage_reference": {
+      "type": "string",
+      "pattern": "^urn:ump:artifact:[0-9a-f-]{36}(?![\\s\\S])"
+    },
+    "ownership": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "access_policy": {
+      "const": "workflow-and-explicit-task-grants"
+    }
+  },
+  "required": [
+    "artifact_id",
+    "workflow_id",
+    "task_id",
+    "execution_id",
+    "source_service",
+    "content_type",
+    "schema_version",
+    "output_schema",
+    "checksum_sha256",
+    "size_bytes",
+    "created_at",
+    "expires_at",
+    "storage_reference",
+    "ownership",
+    "access_policy"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.2/distributed-manifest.json",
+  "type": "object",
+  "properties": {
+    "protocol_version": {
+      "const": "0.2"
+    },
+    "service_id": {
+      "type": "string",
+      "maxLength": 48,
+      "pattern": "^[a-z][a-z0-9-]*(?![\\s\\S])"
+    },
+    "service_version": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/version"
+    },
+    "capability": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "input_schema": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uri"
+    },
+    "output_schema": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uri"
+    },
+    "dependencies": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+      },
+      "additionalProperties": {
+        "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uri"
+      },
+      "maxProperties": 16
+    },
+    "idempotency": {
+      "const": "pure"
+    }
+  },
+  "required": [
+    "protocol_version",
+    "service_id",
+    "service_version",
+    "capability",
+    "input_schema",
+    "output_schema",
+    "dependencies",
+    "idempotency"
+  ],
+  "additionalProperties": false
+}

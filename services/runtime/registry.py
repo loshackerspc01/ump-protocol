@@ -14,10 +14,13 @@ from services.contracts import check
 
 
 @contextmanager
-def registry_get(path: str) -> Iterator[http.client.HTTPResponse]:
+def registry_get(path: str, *, trace=None) -> Iterator[http.client.HTTPResponse]:
     connection = http.client.HTTPConnection(os.environ["UMP_REGISTRY_HOST"], 8080, timeout=2)
     try:
-        connection.request("GET", path)
+        headers = {"traceparent": trace["traceparent"]} if trace else {}
+        if trace and "tracestate" in trace:
+            headers["tracestate"] = trace["tracestate"]
+        connection.request("GET", path, headers=headers)
         yield connection.getresponse()
     except (OSError, http.client.HTTPException) as exc:
         raise HTTPException(503, "Registry unavailable") from exc

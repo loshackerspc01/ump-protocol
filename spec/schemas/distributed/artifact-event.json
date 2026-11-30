@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.2/artifact-event.json",
+  "type": "object",
+  "properties": {
+    "protocol_version": {
+      "const": "0.2"
+    },
+    "schema_version": {
+      "const": "1"
+    },
+    "message_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "message_type": {
+      "enum": [
+        "artifact.created",
+        "artifact.validated",
+        "artifact.expired",
+        "artifact.deleted"
+      ]
+    },
+    "timestamp": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/timestamp"
+    },
+    "correlation_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "causation_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "source_service": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "trace_context": {
+      "$ref": "trace-context.json"
+    },
+    "workflow_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "task_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "execution_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "artifact_references": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1,
+      "items": {
+        "$ref": "artifact-reference.json"
+      }
+    }
+  },
+  "required": [
+    "protocol_version",
+    "schema_version",
+    "message_id",
+    "message_type",
+    "timestamp",
+    "correlation_id",
+    "source_service",
+    "workflow_id",
+    "task_id",
+    "execution_id",
+    "artifact_references"
+  ],
+  "additionalProperties": false
+}

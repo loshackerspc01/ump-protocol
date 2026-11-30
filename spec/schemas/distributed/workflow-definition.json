@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.2/workflow-definition.json",
+  "type": "object",
+  "properties": {
+    "workflow_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "correlation_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "trace_context": {
+      "$ref": "trace-context.json"
+    },
+    "timeout_seconds": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 300
+    },
+    "tasks": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 24,
+      "items": {
+        "type": "object",
+        "properties": {
+          "task_id": {
+            "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+          },
+          "capability": {
+            "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+          },
+          "payload": {
+            "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/payload"
+          },
+          "dependencies": {
+            "type": "object",
+            "propertyNames": {
+              "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+            },
+            "additionalProperties": {
+              "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+            },
+            "maxProperties": 16
+          },
+          "timeout_seconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60
+          },
+          "max_attempts": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "target_service": {
+            "type": "string",
+            "maxLength": 48,
+            "pattern": "^[a-z][a-z0-9-]*(?![\\s\\S])"
+          },
+          "service_version": {
+            "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/version"
+          }
+        },
+        "required": [
+          "task_id",
+          "capability",
+          "payload",
+          "dependencies",
+          "timeout_seconds",
+          "max_attempts"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "workflow_id",
+    "correlation_id",
+    "timeout_seconds",
+    "tasks"
+  ],
+  "additionalProperties": false
+}

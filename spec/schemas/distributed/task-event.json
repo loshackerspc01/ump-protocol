@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.2/task-event.json",
+  "type": "object",
+  "properties": {
+    "protocol_version": {
+      "const": "0.2"
+    },
+    "schema_version": {
+      "const": "1"
+    },
+    "message_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "message_type": {
+      "enum": [
+        "task.requested",
+        "task.dispatched",
+        "task.started",
+        "task.progress",
+        "task.completed",
+        "task.failed",
+        "task.retry_scheduled",
+        "task.cancelled",
+        "task.timed_out",
+        "task.dead_lettered"
+      ]
+    },
+    "timestamp": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/timestamp"
+    },
+    "correlation_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "causation_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "source_service": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "trace_context": {
+      "$ref": "trace-context.json"
+    },
+    "workflow_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "task_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "execution_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "target_service": {
+      "type": "string",
+      "maxLength": 48,
+      "pattern": "^[a-z][a-z0-9-]*(?![\\s\\S])"
+    },
+    "service_version": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/version"
+    },
+    "idempotency_key": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "artifact_references": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1,
+      "items": {
+        "$ref": "artifact-reference.json"
+      }
+    },
+    "error": {
+      "$ref": "structured-error.json"
+    },
+    "payload": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/payload"
+    }
+  },
+  "required": [
+    "protocol_version",
+    "schema_version",
+    "message_id",
+    "message_type",
+    "timestamp",
+    "correlation_id",
+    "source_service",
+    "workflow_id",
+    "task_id"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "message_type": {
+            "enum": [
+              "task.started",
+              "task.progress",
+              "task.completed",
+              "task.failed"
+            ]
+          },
+          "source_service": {
+            "not": {
+              "const": "runtime"
+            }
+          }
+        },
+        "required": [
+          "message_type"
+        ]
+      },
+      "then": {
+        "required": [
+          "workflow_id",
+          "task_id",
+          "execution_id",
+          "attempt",
+          "target_service",
+          "service_version",
+          "idempotency_key"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "message_type": {
+            "const": "task.completed"
+          }
+        },
+        "required": [
+          "message_type"
+        ]
+      },
+      "then": {
+        "required": [
+          "artifact_references"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "artifact_references"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "message_type": {
+            "enum": [
+              "task.failed",
+              "task.timed_out",
+              "task.dead_lettered"
+            ]
+          }
+        },
+        "required": [
+          "message_type"
+        ]
+      },
+      "then": {
+        "required": [
+          "error"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "error"
+          ]
+        }
+      }
+    }
+  ]
+}

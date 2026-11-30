@@ -1,0 +1,4 @@
+-c requirements.lock
+-r requirements.in
+botocore==1.44.15
+nats-py==2.17.0

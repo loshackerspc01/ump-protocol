@@ -1,0 +1,266 @@
+x-phase2-build: &phase2-build
+  context: .
+  dockerfile: infrastructure/docker/distributed.Dockerfile
+  target: app
+
+x-phase2-restricted: &phase2-restricted
+  user: "999:999"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 64
+  cpus: 1
+  mem_limit: 256m
+
+x-phase2-api: &phase2-api
+  <<: *phase2-restricted
+  build: *phase2-build
+  restart: on-failure
+  healthcheck:
+    test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/healthz', timeout=5)"]
+    interval: 3s
+    timeout: 6s
+    retries: 24
+
+x-worker: &worker
+  <<: *phase2-api
+  command: ["python", "-m", "uvicorn", "services.workers.app:app", "--host", "0.0.0.0", "--port", "8080", "--no-proxy-headers", "--limit-concurrency", "8"]
+  depends_on:
+    bus-init:
+      condition: service_completed_successfully
+    artifact-store:
+      condition: service_healthy
+  networks: [bus, artifacts]
+
+services:
+  mesh-init:
+    <<: *phase2-restricted
+    build:
+      <<: *phase2-build
+      target: mesh-init
+    network_mode: none
+    volumes:
+      - p2-artifact:/run/ump/artifact
+      - p2-artifact-auth:/run/ump/artifact-auth
+      - p2-broker:/run/ump/broker
+      - p2-bus-admin:/run/ump/bus-admin
+      - p2-client:/run/ump/client
+      - p2-observer:/run/ump/observer
+      - p2-dispatcher:/run/ump/dispatcher
+      - p2-runtime:/run/ump/runtime
+      - p2-runtime-auth:/run/ump/runtime-auth
+      - p2-object:/run/ump/object
+      - p2-extractor:/run/ump/extractor
+      - p2-analyzer:/run/ump/analyzer
+      - p2-classifier:/run/ump/classifier
+      - p2-aggregator:/run/ump/aggregator
+      - p2-echo:/run/ump/echo
+
+  postgres:
+    networks: [registry-db, runtime-db, artifact-db, dispatcher-db]
+
+  migrate:
+    <<: *phase2-restricted
+    build: *phase2-build
+    command: ["python", "/app/phase2/migrate.py"]
+    depends_on:
+      mesh-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    networks: [runtime-db]
+    volumes:
+      - postgres-secrets:/run/ump/admin:ro
+      - p2-artifact:/run/ump/artifact:ro
+      - p2-dispatcher:/run/ump/dispatcher:ro
+
+  nats:
+    <<: *phase2-restricted
+    build:
+      <<: *phase2-build
+      target: broker
+    restart: on-failure
+    depends_on:
+      mesh-init:
+        condition: service_completed_successfully
+    networks: [bus]
+    volumes:
+      - p2-broker:/run/ump/broker:ro
+      - nats-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8222/healthz?js-enabled-only=true', timeout=3)"]
+      interval: 3s
+      timeout: 4s
+      retries: 20
+
+  bus-init:
+    <<: *phase2-restricted
+    build: *phase2-build
+    command: ["python", "-m", "services.distributed.transport"]
+    depends_on:
+      nats:
+        condition: service_healthy
+    networks: [bus]
+    volumes:
+      - p2-bus-admin:/run/ump/identity:ro
+
+  object-storage:
+    <<: *phase2-restricted
+    build:
+      <<: *phase2-build
+      target: object-storage
+    restart: on-failure
+    depends_on:
+      mesh-init:
+        condition: service_completed_successfully
+    networks: [s3]
+    volumes:
+      - p2-object:/run/ump/object:ro
+      - object-data:/data
+    healthcheck:
+      test: ["CMD", "/garage", "-c", "/run/ump/object/garage.toml", "status"]
+      interval: 3s
+      timeout: 4s
+      retries: 20
+
+  artifact-store:
+    <<: *phase2-api
+    command: ["python", "-m", "uvicorn", "services.artifacts.app:app", "--host", "0.0.0.0", "--port", "8080", "--no-proxy-headers", "--limit-concurrency", "32"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      object-storage:
+        condition: service_healthy
+    environment:
+      UMP_DB_HOST: postgres
+    networks: [artifacts, artifact-db, s3]
+    volumes:
+      - p2-artifact:/run/ump/database:ro
+      - p2-artifact-auth:/run/ump/auth:ro
+      - p2-object:/run/ump/object:ro
+
+  registry:
+    build: *phase2-build
+    environment:
+      UMP_DISTRIBUTED: "1"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  runtime:
+    build: *phase2-build
+    environment:
+      UMP_DISTRIBUTED: "1"
+    volumes:
+      - p2-runtime-auth:/run/ump/auth:ro
+
+  orchestrator:
+    <<: *phase2-restricted
+    build: *phase2-build
+    command: ["python", "-m", "services.distributed.scheduler"]
+    restart: on-failure
+    depends_on:
+      bus-init:
+        condition: service_completed_successfully
+      registry:
+        condition: service_healthy
+      artifact-store:
+        condition: service_healthy
+    tmpfs: ["/tmp:mode=1777"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import time,os; assert time.time()-os.stat('/tmp/orchestrator-ready').st_mtime < 15"]
+      interval: 3s
+      retries: 20
+    environment:
+      UMP_DB_HOST: postgres
+      UMP_REGISTRY_HOST: registry
+    networks: [reference, runtime-db, bus, artifacts]
+    volumes:
+      - p2-runtime:/run/ump/identity:ro
+      - runtime-secrets:/run/ump/database:ro
+
+  outbox-dispatcher:
+    <<: *phase2-restricted
+    build: *phase2-build
+    command: ["python", "-m", "services.distributed.dispatcher"]
+    restart: on-failure
+    depends_on:
+      bus-init:
+        condition: service_completed_successfully
+      migrate:
+        condition: service_completed_successfully
+    tmpfs: ["/tmp:mode=1777"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import time,os; assert time.time()-os.stat('/tmp/dispatcher-ready').st_mtime < 15"]
+      interval: 3s
+      retries: 20
+    environment:
+      UMP_DB_HOST: postgres
+    networks: [dispatcher-db, bus]
+    volumes:
+      - p2-dispatcher:/run/ump/identity:ro
+      - p2-dispatcher:/run/ump/database:ro
+
+  extractor:
+    <<: *worker
+    environment: {UMP_WORKER: extractor}
+    volumes: ["p2-extractor:/run/ump/identity:ro"]
+    networks: [bus, artifacts, direct]
+
+  analyzer:
+    <<: *worker
+    environment: {UMP_WORKER: analyzer}
+    volumes: ["p2-analyzer:/run/ump/identity:ro"]
+    networks: [bus, artifacts, direct]
+
+  classifier:
+    <<: *worker
+    environment: {UMP_WORKER: classifier}
+    volumes: ["p2-classifier:/run/ump/identity:ro"]
+
+  aggregator:
+    <<: *worker
+    environment: {UMP_WORKER: aggregator}
+    volumes: ["p2-aggregator:/run/ump/identity:ro"]
+
+  echo:
+    <<: *worker
+    profiles: [extension]
+    environment: {UMP_WORKER: echo}
+    volumes: ["p2-echo:/run/ump/identity:ro"]
+
+  tools:
+    build:
+      <<: *phase2-build
+      target: tools
+    networks: [reference, artifacts]
+    volumes:
+      - p2-client:/run/ump/identity:ro
+      - p2-observer:/run/ump/observer:ro
+
+networks:
+  bus: {internal: true}
+  artifacts: {internal: true}
+  s3: {internal: true}
+  artifact-db: {internal: true}
+  dispatcher-db: {internal: true}
+  direct: {internal: true}
+
+volumes:
+  p2-artifact: {}
+  p2-artifact-auth: {}
+  p2-broker: {}
+  p2-bus-admin: {}
+  p2-client: {}
+  p2-observer: {}
+  p2-runtime: {}
+  p2-runtime-auth: {}
+  p2-dispatcher: {}
+  p2-object: {}
+  p2-extractor: {}
+  p2-analyzer: {}
+  p2-classifier: {}
+  p2-aggregator: {}
+  p2-echo: {}
+  nats-data: {}
+  object-data: {}
