@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.2/trace-context.json",
+  "allOf": [
+    {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/trace_context"
+    },
+    {
+      "properties": {
+        "tracestate": {
+          "pattern": "^[ -~]+(?![\\s\\S])"
+        }
+      }
+    }
+  ]
+}

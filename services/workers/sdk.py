@@ -15,7 +15,7 @@ from services.common import api, json_bytes, read_document, secret
 from services.contracts import ContractError, check, check_contract
 from services.distributed.auth import artifacts, authenticate
 from services.distributed.transport import STREAM, JetStreamTransport
-from services.distributed.wire import MAX_ARTIFACT_BYTES, decode, digest, envelope, now, stable_id, structured_error, task_subject
+from services.distributed.wire import MAX_ARTIFACT_BYTES, decode, digest, envelope, now, stable_id, structured_error, task_subject, validate_text
 from ump.distributed import Retryable
 
 log = logging.getLogger(__name__)
@@ -210,6 +210,10 @@ class Worker:
                         raise HTTPException(429, "Direct request rate exceeded")
                     arrivals.append(at)
                 check("direct-execution-request", document)
+                try:
+                    validate_text(document)
+                except ValueError as exc:
+                    raise ContractError(str(exc)) from exc
                 expected = (peer, self.name, self.version, self.manifest["capability"])
                 actual = tuple(document[key] for key in ("source_service", "target_service", "service_version", "capability"))
                 if actual != expected:

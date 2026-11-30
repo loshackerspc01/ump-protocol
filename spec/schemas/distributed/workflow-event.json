@@ -36,7 +36,7 @@
       "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
     },
     "trace_context": {
-      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/trace_context"
+      "$ref": "trace-context.json"
     },
     "workflow_id": {
       "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
