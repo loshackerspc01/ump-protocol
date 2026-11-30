@@ -48,7 +48,7 @@ compose exec -T echo python -m distributed.probes acl
 compose exec -T echo python -m distributed.probes invalid
 
 compose stop outbox-dispatcher
-outbox=$(scenario create durable-outbox)
+outbox=$(scenario create durable-outbox 50)
 scenario state "$outbox" DISPATCHED
 pending_rows=$(query -v workflow="$outbox" <<'SQL'
 SELECT count(*) FROM distributed.outbox
@@ -64,10 +64,10 @@ scenario completed "$outbox" durable-outbox
 compose start registry
 compose up -d --wait --wait-timeout 60 registry
 
-restarted=$(scenario create slow-first 6)
+restarted=$(scenario create restart-first 6)
 scenario state "$restarted" RUNNING
 compose restart echo
-scenario completed "$restarted" slow-first 2
+scenario completed "$restarted" restart-first 2
 query -v workflow="$restarted" <<'SQL' | compose exec -T echo python -m distributed.probes late
 SELECT body FROM distributed.outbox
 WHERE subject='ump.command.echo.0_2_0' AND body->>'workflow_id'=:'workflow' AND body->>'attempt'='1';
@@ -83,11 +83,13 @@ compose restart nats
 compose start echo
 scenario completed "$early" out-of-order
 
-corrupt=$(scenario create slow-first)
+corrupt=$(scenario create await-corruption 50)
 scenario state "$corrupt" RUNNING
 compose stop orchestrator
+compose exec -T echo python -c 'from pathlib import Path; Path("/tmp/ump-release-artifact").touch()'
 artifact=$(scenario wait-artifact "$corrupt")
 compose run --no-deps --rm -T storage-probe python -m distributed.probes corrupt "$artifact"
+scenario corrupt-bytes "$artifact"
 compose start orchestrator
 scenario corrupt-rejected "$corrupt"
 

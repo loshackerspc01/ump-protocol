@@ -2,6 +2,7 @@ services:
   echo:
     build:
       target: tools
+    tmpfs: ["/tmp:mode=1777"]
     command: ["python", "-m", "uvicorn", "distributed.fault_worker:app", "--host", "0.0.0.0", "--port", "8080"]
 
   storage-probe:

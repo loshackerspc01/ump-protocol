@@ -35,6 +35,11 @@ def wait_artifact(workflow_id):
     print(artifact_id)
 
 
+def corrupt_bytes(artifact_id):
+    assert artifacts(f"/objects/{artifact_id}/data")[0] == 409
+    print("Artifact Store rejected the corrupted bytes")
+
+
 def corrupt_rejected(workflow_id):
     workflow = terminal(workflow_id)
     assert workflow["status"] == "FAILED", workflow
@@ -55,6 +60,7 @@ def short_capability_timeout():
 
 if __name__ == "__main__":
     actions = {"create": create, "register": register, "state": state, "completed": completed, "expired": expired,
-               "wait-artifact": wait_artifact, "corrupt-rejected": corrupt_rejected, "delete": delete,
+               "wait-artifact": wait_artifact, "corrupt-bytes": corrupt_bytes,
+               "corrupt-rejected": corrupt_rejected, "delete": delete,
                "status": lambda identity: print(json.dumps(status(identity))), "capability-timeout": short_capability_timeout}
     actions[sys.argv[1]](*sys.argv[2:])
