@@ -64,9 +64,9 @@ scenario completed "$outbox" durable-outbox
 compose start registry
 compose up -d --wait --wait-timeout 60 registry
 
-restarted=$(scenario create restart-first 6)
+restarted=$(scenario create restart-first 8)
 scenario state "$restarted" RUNNING
-compose restart echo
+compose restart --timeout 2 echo
 scenario completed "$restarted" restart-first 2
 query -v workflow="$restarted" <<'SQL' | compose exec -T echo python -m distributed.probes late
 SELECT body FROM distributed.outbox
