@@ -2,7 +2,7 @@
 
 ## Phase 1 baseline
 
-The audit started at `3edaf1a`, the head of [PR #1](https://github.com/loshackerspc01/ump-protocol/pull/1). At the start of Phase 2, `main` still pointed to `8a2e473`. The independent `feature/distributed-communication` branch builds on the reviewed Phase 1 work and keeps its changes separate from `main`.
+The audit started at `3edaf1a`, the head of [PR #1](https://github.com/loshackerspc01/ump-protocol/pull/1). At the start of Phase 2, `main` still pointed to `8a2e473`. The independent `feature/distributed-communication` branch builds on the open Phase 1 pull request and keeps its changes separate from `main`.
 
 The original baseline passed 13 unit and contract tests and four HTTP integration tests in containers. The Phase 1 suite also verified the Registry outage behavior, replacement of the three long-running containers, and persistence of manifests, executions, artifacts, and events. The audit identified the synchronous handler, shared local security domain, PostgreSQL byte storage, and absence of broker delivery and versioned migrations as the constraints the 0.2 profile needed to address.
 
@@ -120,7 +120,7 @@ For manual capability admission, start the optional worker with `ump --profile e
 
 The container demo yielded `{"category":"short","characters":27,"words":4}` with SHA-256 `14e6947db97517b6ab475cc7741e385d063ec70a6d875a268a3ce2bf62eb96b7`. Both parallel workers started before either created its output. Aggregator started only after both outcomes were committed.
 
-The compatibility suite passed 15 unit and contract tests, four original HTTP integration tests, the original demo, and the 0.1 persistence check. The distributed suite runs four integration test groups and separate Compose and SQL fault scenarios. Its assertions cover exact version pins and incompatible graphs, real fan-out and fan-in, authorized artifact transfer, active and waiting cancellation, retry and timeout, dead-letter publication, malformed and duplicate results, out-of-order and stale events, cross-workflow denial, broker ACLs, manual registration, runtime and worker restart, pending outbox recovery, broker restart with durable work, corrupted S3 bytes, object-store replacement, and controlled deletion. It checks the runtime and PostgreSQL state rather than inferring recovery from process health. Local testing used Docker Desktop on ARM64 and an explicit test-only network override because the engine's automatic IPv4 pools were exhausted.
+The compatibility suite passed 15 unit and contract tests, four original HTTP integration tests, the original demo, and the 0.1 persistence check. The distributed suite runs four integration test groups and separate Compose and SQL fault scenarios. Its assertions cover exact version pins and incompatible graphs, real fan-out and fan-in, authorized artifact transfer, active and waiting cancellation, retry and timeout, dead-letter publication, malformed and duplicate results, out-of-order and stale events, cross-workflow denial, broker ACLs, manual registration, runtime and worker restart, pending outbox recovery, broker restart with durable work, corrupted S3 bytes, object-store replacement, controlled deletion, and accelerated retention expiry. It checks the runtime and PostgreSQL state rather than inferring recovery from process health. Local testing used Docker Desktop on ARM64 and an explicit test-only network override because the engine's automatic IPv4 pools were exhausted.
 
 ## Risks and Phase 3 preparation
 
