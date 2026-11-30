@@ -80,8 +80,8 @@ def plan(db, workflow, task, tasks, capacity):
         transition(db, task, "READY")
     if capacity <= 0:
         return 0
-    schedule_attempt(db, workflow, task, {slot: tasks[parent]["artifact"] for slot, parent in deps.items()})
-    return 1
+    refs = {slot: tasks[parent]["artifact"] for slot, parent in deps.items()}
+    return int(schedule_attempt(db, workflow, task, refs))
 
 
 def settle_workflow(db, workflow, tasks):
@@ -232,7 +232,10 @@ def apply(db, workflow, task, attempt, event):
     else:
         transition(db, task, "VALIDATING")
         ref = event["artifact_references"][0]
-        if not verify_artifact(workflow, task, ref):
+        verified = verify_artifact(workflow, task, ref)
+        if attempt["deadline"] <= now():
+            fail_attempt(db, workflow, task, TIMEOUT, timed_out=True, cause=cause)
+        elif not verified:
             fail_attempt(db, workflow, task, CORRUPT, cause=cause)
         else:
             finish_attempt(db, task, "COMPLETED")

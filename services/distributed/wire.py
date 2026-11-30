@@ -11,6 +11,7 @@ from services.common import MAX_DOCUMENT_BYTES, json_bytes, unique_members
 from services.contracts import check
 
 MAX_ARTIFACT_BYTES = 262_144
+MAX_INLINE_BYTES = 32_768
 MAX_ACTIVE_ATTEMPTS = 8
 MAX_ACTIVE_WORKFLOWS = 16
 
@@ -40,11 +41,25 @@ def envelope(kind: str, source: str, correlation_id: object, *, trace=None, mess
     return document
 
 
+def validate_text(value) -> None:
+    pending = [value]
+    while pending:
+        part = pending.pop()
+        if isinstance(part, str) and "\x00" in part:
+            raise ValueError("U+0000 is outside the distributed JSON profile")
+        if isinstance(part, dict):
+            pending.extend(part)
+            pending.extend(part.values())
+        elif isinstance(part, list):
+            pending.extend(part)
+
+
 def decode(body: bytes, *, maximum=MAX_DOCUMENT_BYTES):
     if len(body) > maximum:
         raise ValueError("Document exceeds byte limit")
     value = json.loads(body.decode(), object_pairs_hook=unique_members)
     json_bytes(value)
+    validate_text(value)
     return value
 
 

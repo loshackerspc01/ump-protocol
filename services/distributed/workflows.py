@@ -7,8 +7,9 @@ from uuid import uuid4
 from fastapi import HTTPException
 from psycopg.types.json import Jsonb
 
+from services.common import MAX_DOCUMENT_BYTES, json_bytes
 from services.contracts import ContractError, check, check_contract
-from .wire import enqueue, envelope, now, stamp, structured_error, task_subject
+from .wire import MAX_INLINE_BYTES, enqueue, envelope, now, stamp, structured_error, task_subject, validate_text
 
 TERMINAL = frozenset({"COMPLETED", "FAILED", "CANCELLED", "DEAD_LETTERED"})
 ACTIVE = frozenset({"DISPATCHED", "RUNNING", "VALIDATING"})
@@ -27,7 +28,13 @@ TRANSITIONS = {
 
 def dag(document: dict) -> dict[str, dict]:
     check("workflow-definition", document)
+    try:
+        validate_text(document)
+    except ValueError as exc:
+        raise ContractError(str(exc)) from exc
     tasks = {task["task_id"]: task for task in document["tasks"]}
+    if any(len(json_bytes(task["payload"])) > MAX_INLINE_BYTES for task in tasks.values()):
+        raise ContractError("Task inline payload exceeds 32768 bytes")
     if len(tasks) != len(document["tasks"]):
         raise ContractError("Duplicate task ID")
     edges = {task_id: set(task["dependencies"].values()) for task_id, task in tasks.items()}
@@ -88,7 +95,7 @@ def transition(db, task: dict, state: str, *, error=None, artifact=None, retry_a
     task.update(state=state, error=error, artifact=artifact, retry_at=retry_at)
 
 
-def schedule_attempt(db, workflow: dict, task: dict, refs: dict) -> None:
+def schedule_attempt(db, workflow: dict, task: dict, refs: dict) -> bool:
     binding = task["binding"]
     execution_id = str(uuid4())
     attempt = task["attempt"] + 1
@@ -97,6 +104,11 @@ def schedule_attempt(db, workflow: dict, task: dict, refs: dict) -> None:
                        task_id=task["id"], execution_id=execution_id, idempotency_key=execution_id,
                        attempt=attempt, target_service=binding["service_id"], service_version=binding["service_version"],
                        deadline=stamp(deadline), payload=task["spec"]["payload"], artifact_references=refs)
+    if len(json_bytes(command)) > MAX_DOCUMENT_BYTES:
+        error = structured_error("command-too-large", "Task and artifact references exceed the broker message limit")
+        transition(db, task, "FAILED", error=error)
+        task_event(db, workflow, task, "task.failed", error=error)
+        return False
     db.execute("""
         INSERT INTO distributed.attempts (id, workflow_id, task_id, number, command_id, deadline, status)
         VALUES (%s, %s, %s, %s, %s, %s, 'DISPATCHED')
@@ -115,6 +127,7 @@ def schedule_attempt(db, workflow: dict, task: dict, refs: dict) -> None:
     transition(db, task, "DISPATCHED")
     enqueue(db, task_subject(binding["service_id"], binding["service_version"]), "task-command", command)
     task_event(db, workflow, task, "task.dispatched", cause=command["message_id"])
+    return True
 
 
 def finish_attempt(db, task: dict, state: str) -> None:
