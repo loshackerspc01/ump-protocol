@@ -40,6 +40,10 @@
     },
     "expires_at": {
       "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/timestamp"
+    },
+    "base_digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}(?![\\s\\S])"
     }
   },
   "required": [
@@ -53,7 +57,8 @@
     "policy_version",
     "reviewer",
     "permissions",
-    "expires_at"
+    "expires_at",
+    "base_digest"
   ],
   "additionalProperties": false
 }
