@@ -17,3 +17,10 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Run fault and workflow integration tests in Compose
         run: sh tests/distributed/run.sh
+  factory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 17
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Build, approve and deploy a trusted OCI capability
+        run: sh tests/factory/run.sh

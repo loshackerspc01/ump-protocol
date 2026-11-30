@@ -10,7 +10,7 @@ The 0.2 reference runs a durable DAG on NATS JetStream with a transactional outb
 
 ## 3. Dynamic Service Factory
 
-Implement a persisted capability lifecycle, typed service templates, reproducible isolated OCI builds, and independent contract and security validation. Add SBOMs, image signing and scanning, policy decisions, approvals, deployment health checks, rollback, quarantine, and revocation. Verify stronger isolation before enabling execution of generated code.
+The trusted Factory profile provisions deterministic source, publishes an OCI image, runs independent conformance and SBOM inventory, and requires a human approval for activation. It resumes existing 0.2 workflows and supports versioned reuse, rollback and revocation. Real AI generation remains gated by a separate isolation and authorization milestone. See the [Factory report](docs/architecture/dynamic-service-factory.md).
 
 ## 4. AI Integration
 

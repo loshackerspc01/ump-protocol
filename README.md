@@ -2,6 +2,12 @@
 
 UMP is an experimental interoperability protocol for discovering and composing services. The [0.1 draft](spec/UMP-0.1.md) defines the contracts. This repository also provides a container-native development reference.
 
+## Provision an approved service
+
+The optional Factory profile provisions repository-owned templates through a private OCI registry, independent validation and human approval. The demo resumes a workflow waiting for a statistical analyzer, writes its output to the Artifact Store and reuses the approved capability on a later run.
+
+See [Factory setup, review, deployment and rollback](docs/factory.md), the [0.3 profile](spec/UMP-0.3.md) and [security controls](SECURITY.md).
+
 ## Start the distributed reference
 
 Use Docker Engine and Compose with support for `up --wait`. The distributed profile uses the 0.2 contracts alongside the 0.1 HTTP profile.
