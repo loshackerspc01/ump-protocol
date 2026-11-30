@@ -125,4 +125,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except HTTPException as exc:
+        raise SystemExit(f"HTTP {exc.status_code}: {exc.detail}") from None

@@ -63,7 +63,11 @@ demo result "$workflow" 1.0.0
 demo result "$overlapping" 1.0.0
 reuse=$(demo submit)
 demo result "$reuse" 1.0.0
-[ "$(query -c 'SELECT count(*) FROM factory.candidates')" -eq 1 ]
+reused=$(query <<'SQL'
+SELECT count(*) FROM factory.candidates c JOIN factory.requests r ON c.request_id=r.id WHERE r.version='1.0.0';
+SQL
+)
+[ "$reused" -eq 1 ]
 
 update=$(demo submit 1.1.0)
 second=$(demo waiting "$update")
