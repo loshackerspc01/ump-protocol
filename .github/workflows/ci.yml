@@ -57,4 +57,12 @@ jobs:
       - name: Verify independent Compose instances over mutual TLS
         env:
           UMP_FED_SKIP_BROWSER: ${{ matrix.topology == 'two' && '1' || '0' }}
+          UMP_FED_REPORT_DIR: ${{ runner.temp }}/ump-federation-proof
         run: sh tests/federation/run.sh "${{ matrix.topology }}"
+      - name: Preserve Chromium screenshots and accessibility evidence
+        if: always() && matrix.topology == 'three'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ump-federation-chromium
+          path: ${{ runner.temp }}/ump-federation-proof
+          if-no-files-found: ignore

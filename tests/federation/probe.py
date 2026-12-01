@@ -84,14 +84,22 @@ def gateway_probe():
     result = gateway.call(path + "/result")
     value = model.verify_artifact(result, peer_id, "ump-a", workflow, model.RUNTIME["classifier"]["output_schema"])
     assert value == {"category": "short"}
+    cancelled_id = str(uuid4())
+    post(payload | {"message_id": cancelled_id, "idempotency_key": cancelled_id})
+    cancelled = f"/executions/{cancelled_id}"
+    assert gateway.call(cancelled + "/cancel", method="POST")["status"] == "CANCELLED"
+    assert gateway.call(cancelled)["status"] == "CANCELLED"
+    reject(lambda: gateway.call(cancelled + "/result"), 409)
     print({"authenticated_negotiation_ms": elapsed, "authenticated_catalog_ms": discovery,
-           "remote_deduplicated_workflow": first["remote_workflow_id"], "adversarial_boundary_checks": 9})
+           "remote_deduplicated_workflow": first["remote_workflow_id"], "adversarial_boundary_checks": 9,
+           "cancellation_verified": True})
 
 
 def direct_denied(host, fingerprint, peer_id):
     gateway = model.transport({"host": host, "fingerprint": fingerprint})
     reject(lambda: gateway.call("/hello", method="POST", body=hello_document(peer_id)), 403)
-    print({"valid_ca_but_explicitly_denied": peer_id})
+    reject(lambda: gateway.call(f"/executions/{uuid4()}/result"), 403)
+    print({"valid_ca_but_explicitly_denied": peer_id, "result_access": 403})
 
 
 if sys.argv[1] == "gateway":

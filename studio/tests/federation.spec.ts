@@ -25,6 +25,11 @@ test('authorized topology, catalog, live events and owner-scoped remote lineage 
   await expect(remote.getByText('Result SHA-256', {exact: true})).toBeVisible()
   await expect(remote.getByText('COMPLETED')).toHaveCount(2)
   await page.evaluate(() => document.fonts.ready)
+  expect(await page.evaluate(() => ({
+    sidebar: document.querySelector('.sidebar')?.getBoundingClientRect().width,
+    workspaceX: document.querySelector('.page-header')?.getBoundingClientRect().x,
+    canvas: document.querySelector('.graph')?.getBoundingClientRect().height,
+  }))).toEqual({sidebar: 224, workspaceX: 248, canvas: 400})
   await page.screenshot({path: '/proof/federation.png', fullPage: true, animations: 'disabled'})
 
   const context = await browser.newContext({baseURL: process.env.UMP_STUDIO_TEST_URL,

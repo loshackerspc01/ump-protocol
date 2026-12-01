@@ -27,6 +27,10 @@ Rotate a remote leaf by applying the new pinned fingerprint through `POST /feder
 
 For the federated Cognitive path set `analysis_depth: federated`, `privacy: public`, `federation_classification: public-synthetic`, and supply the attested inline text. Registry, Runtime and Artifact Store continue to enforce their local contracts. Adaptive Runtime and Factory keep their separate authorities. The reference integrates reuse and composition of already approved services. Remote creation, OCI import, model inference and Knowledge Retrieval require separately authorized capabilities and tests.
 
+## Observability
+
+The reference preserves W3C trace context through the child workflow. The optional `compose.federation-observability.yaml` overlay adds a local, unexposed OTLP collector. Spans carry correlation and execution identities, status, and retry counts. Leave the overlay disabled when those identifiers cannot be exported under local policy. No source or result bytes enter the span.
+
 ## Python SDK
 
 `ump.federation.PeerTransport` is a bounded, pinned HTTPS client for the peer profile. Use the fixed operations in the specification with locally configured identities. Its returned payload is untrusted until schema and scope have been checked. `FederationClient` uses a scoped local deployment credential for snapshot, events, execution metadata, or operator calls. Application code should use its own Runtime credential for the root workflow. Reconciliation and transfer verification belong to the gateway, and clients resume events with their last accepted checkpoint.

@@ -45,6 +45,9 @@ cleanup() {
     if docker network inspect "$UMP_FED_NETWORK" >/dev/null 2>&1; then
         docker network rm "$UMP_FED_NETWORK" >/dev/null || rc=1
     fi
+    for image in app mesh-init secrets postgres nats object-storage tools studio-web studio-tests; do
+        docker image rm "ump7-test-$tag:$image" >/dev/null 2>&1 || true
+    done
     rm -r "$scratch"
     exit "$rc"
 }
@@ -55,15 +58,15 @@ trap 'exit 143' TERM
 docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD/tests/federation/pki.py:/pki.py:ro" \
     -v "$scratch:/pki" "$pki" python /pki.py /pki "$tag" "$prefix" "$topology"
 docker network create --internal --subnet "$prefix.23.0/27" "$UMP_FED_NETWORK" >/dev/null
+compose a build registry mesh-init secrets postgres nats object-storage tools studio-web
 for lane in $(printf '%s' "$instances" | fold -w1); do
     if [ "$lane" = a ]; then
-        compose a up -d --build --wait --wait-timeout 180 \
+        compose a up -d --no-build --wait --wait-timeout 180 \
             federation federation-edge federation-peer fed-proxy-classifier fed-proxy-analyzer \
             orchestrator outbox-dispatcher extractor analyzer classifier aggregator normalizer cognitive studio-web studio-api
     else
-        compose "$lane" up -d --build --wait --wait-timeout 150
+        compose "$lane" up -d --no-build --wait --wait-timeout 150
     fi
-    compose "$lane" build tools
     tools "$lane" bootstrap "$lane" "$topology"
 done
 
@@ -103,6 +106,7 @@ if [ "$topology" = three ]; then
     compose a restart federation-peer
     compose b start federation-edge
     tools a verify "$interrupted" "$topology" recovered
+    tools a throughput
 fi
 original=$(compose a exec -T federation-peer python -c 'from services.federation.model import own; print(own()["public_identity"])')
 fingerprint=$(compose b exec -T federation-peer python -c 'from services.federation.model import own; print(own()["public_identity"])')

@@ -6,9 +6,9 @@ import type {Graph as Model, StatusTone} from './types'
 
 type Peer = {id: string; state: string; region: string; trust_domain: string; last_seen: string | null; latency_ms: number | null}
 type Capability = {reference: string; instance_id: string; capability_id: string; service_version: string; classification: string}
-type Snapshot = {
+export type FederationSnapshot = {
   instance: {instance_id: string; instance_name: string; region: string; trust_domain: string}
-  peers: Peer[]; catalog: Capability[]; counts: {id: string; active: number}[]
+  peers: Peer[]; catalog: Capability[]; routes: Record<string, string>; counts: {id: string; active: number}[]
 }
 type Transfer = {artifact_id: string; checksum_sha256: string; size_bytes: number; source_instance_id: string; destination_instance_id: string}
 type RemoteRun = {
@@ -58,7 +58,7 @@ export default function Federation() {
     const clock = setInterval(() => setTick(value => value + 1), 7000)
     return () => clearInterval(clock)
   }, [])
-  const status = useResource<Snapshot>('/federation', tick + (stream.records[0]?.sequence ?? 0))
+  const status = useResource<FederationSnapshot>('/federation', tick + (stream.records[0]?.sequence ?? 0))
   const data = status.data
   const overview: Model = data ? {
     nodes: [{id: data.instance.instance_id, title: data.instance.instance_name, caption: 'Local instance', position: {x: 297, y: 22}},

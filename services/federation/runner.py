@@ -12,7 +12,7 @@ from psycopg.types.json import Jsonb
 from services.contracts import ContractError, check
 from services.distributed.wire import now, stamp
 from ump.ai import ClientError
-from . import model
+from . import model, telemetry
 
 log = logging.getLogger(__name__)
 
@@ -97,6 +97,7 @@ def finish(db, row, state, *, value=None, reference=None, error=None):
     model.audit(db, f"execution.{state.lower()}", peer_id=row["peer_id"], run=row["id"], correlation=row["correlation_id"])
     if reference:
         model.audit(db, "transfer.verified", peer_id=row["peer_id"], run=row["id"], correlation=row["correlation_id"])
+    telemetry.export(row, state)
 
 
 def verified_status(response, row):

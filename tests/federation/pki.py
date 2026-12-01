@@ -74,3 +74,22 @@ for index, lane in enumerate(instances):
         overlay.extend((f"  {name}:", "    ipam:", "      config:",
                         f"        - subnet: {RANGE}.{slot // 8}.{slot % 8 * 32}/27"))
     (root / f"{lane}.yaml").write_text("\n".join(overlay) + "\n")
+
+
+# Project-private runtime state stays separate. The instances share only copies of the same built code.
+images = {
+    "app": "migrate registry runtime orchestrator outbox-dispatcher bus-init artifact-store federation federation-peer "
+           "extractor analyzer classifier aggregator fed-proxy-classifier fed-proxy-analyzer "
+           "fed-export-classifier fed-export-analyzer normalizer cognitive studio-api",
+    "mesh-init": "mesh-init", "secrets": "secrets", "postgres": "postgres", "nats": "nats",
+    "object-storage": "object-storage", "tools": "tools", "studio-web": "studio-web", "studio-tests": "studio-tests",
+}
+origin_only = {"normalizer", "cognitive", "studio-api", "studio-web", "studio-tests"}
+for lane in instances:
+    with (root / f"{lane}.yaml").open("a") as overlay:
+        overlay.write("services:\n")
+        for image, services in images.items():
+            for service in services.split():
+                if lane != "a" and service in origin_only:
+                    continue
+                overlay.write(f"  {service}:\n    image: ump7-test-{TAG}:{image}\n")

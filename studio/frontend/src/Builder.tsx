@@ -2,6 +2,7 @@ import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import type { FormEvent } from 'react'
 import Graph from './Graph'
 import {RemoteExecutions} from './Federation'
+import type {FederationSnapshot} from './Federation'
 import {readable, request, useEvents, useResource} from './api'
 import {ActionButton, Details, EventTimeline, PageHeader, PanelMessage, ServiceInspector, StatusIndicator} from './components'
 import {workflowGraph} from './design'
@@ -214,6 +215,13 @@ function OperationalBuilder({session}: {session: Session}) {
   const [busy, setBusy] = useState(false)
   const submission = useRef<{id: string; draft: Draft} | null>(null)
   const manifests = useResource<Page<Manifest>>('/services?limit=60', refresh)
+  const federation = useResource<FederationSnapshot>(session.features.federation ? '/federation' : null, refresh)
+  function route(capability: string) {
+    const kind = capability.slice('remote.'.length)
+    const data = federation.data
+    const instance = data?.routes[kind]
+    return data?.catalog.find(entry => entry.instance_id === instance && entry.capability_id === 'federation.' + kind)
+  }
   const drafts = useResource<Page<DraftRow>>('/drafts', refresh)
   const runs = useResource<Page<WorkflowRow>>('/workflows', refresh)
   const revisions = useResource<{items: {revision: number}[]}>(draft.revision ? '/drafts/' + draft.draft_id + '/revisions' : null, refresh)
@@ -252,7 +260,7 @@ function OperationalBuilder({session}: {session: Session}) {
 
   function addTask() {
     const service = manifests.data?.items.find(item => item.service_id + '@' + item.version === picked)
-    if (!service) return
+    if (!service || (service.capability.startsWith('remote.') && !route(service.capability))) return
     const id = service.service_id + '-' + uuid().slice(0, 5)
     const task = {task_id: id, capability: service.capability, dependencies: {}, payload: {},
       timeout_seconds: service.capability.startsWith('remote.') ? 45 : 20, max_attempts: 1, target_service: service.service_id, service_version: service.version}
@@ -380,8 +388,12 @@ function OperationalBuilder({session}: {session: Session}) {
       </div>
       <div className="toolbar editor-tools">
         <label className="inline">Registered service<select value={picked} disabled={!canEdit} onChange={e => setPicked(e.target.value)}>
-          <option value="">Select service</option>{manifests.data?.items.map(item => <option key={item.service_id + item.version}
-            value={item.service_id + '@' + item.version}>{item.service_id} / {item.version}</option>)}</select></label>
+          <option value="">Select service</option>{manifests.data?.items.map(item => {
+            const remote = item.capability.startsWith('remote.')
+            const binding = remote ? route(item.capability) : undefined
+            return <option key={item.service_id + item.version} value={item.service_id + '@' + item.version}
+              disabled={remote && !binding}>{item.service_id} / {item.version}{binding ? ' · ' + binding.instance_id : ''}</option>
+          })}</select></label>
         <ActionButton onClick={addTask} disabled={!canEdit || !picked || draft.definition.tasks.length >= 24}>Add task</ActionButton>
         {canEdit && <label className="file-label">Import JSON<input type="file" accept=".json,application/json" onChange={e => {
           void importFile(e.target.files?.[0]); e.target.value = ''

@@ -1,5 +1,6 @@
 """Exercise the independently scheduled Federation reference profile."""
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 import sys
 from time import monotonic, sleep
@@ -132,6 +133,25 @@ def verify(request_id, topology, recovered=None):
            "reconciled": any(row["reconciled"] for row in rows)})
 
 
+def throughput():
+    payloads = [cognitive.request(analysis_depth="federated", privacy="public",
+                                  federation_classification=model.CLASSIFICATION) for _ in range(3)]
+
+    def execute(payload):
+        client = cognitive.client()
+        request = client.submit(payload)
+        data, _ = cognitive.result(request["request_id"])
+        return duration(data)
+
+    start = monotonic()
+    with ThreadPoolExecutor(max_workers=len(payloads)) as pool:
+        durations = list(pool.map(execute, payloads))
+    elapsed = monotonic() - start
+    print({"completed": len(durations), "concurrent_seconds": round(elapsed, 3),
+           "workflows_per_second": round(len(durations) / elapsed, 3),
+           "workflow_durations": [round(item, 3) for item in durations]})
+
+
 def discover_revoked():
     snap = reader().snapshot()
     assert any(row["id"] == "ump-b" and row["state"] == "REVOKED" for row in snap["peers"])
@@ -141,7 +161,7 @@ def discover_revoked():
 
 COMMANDS = {"bootstrap": bootstrap, "discover": discover, "baseline": baseline, "sandbox": sandbox, "submit": submit,
             "rotate": lambda fingerprint: operator().call("/peers/ump-a/rotate", method="POST", body={"fingerprint": fingerprint}),
-            "partition": partition, "verify": verify, "workflow": lambda request: print(workflow(request)), "revoke-origin": lambda: operator().revoke_peer("ump-a"),
+            "partition": partition, "throughput": throughput, "verify": verify, "workflow": lambda request: print(workflow(request)), "revoke-origin": lambda: operator().revoke_peer("ump-a"),
             "revoke-target": lambda: operator().revoke_peer("ump-b"), "discover-revoked": discover_revoked}
 
 
