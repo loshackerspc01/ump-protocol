@@ -1,0 +1,78 @@
+services:
+  mesh-init:
+    environment: {UMP_STUDIO: "1"}
+    volumes:
+      - p6-studio:/run/ump/studio
+      - p6-test:/run/ump/studio-test
+
+  migrate:
+    environment: {UMP_STUDIO: "1"}
+    volumes:
+      - p6-studio:/run/ump/studio:ro
+
+  postgres:
+    networks: [studio-db]
+
+  studio-api:
+    profiles: [studio]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/distributed.Dockerfile
+      target: app
+    user: "999:999"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    cpus: 1
+    mem_limit: 256m
+    restart: on-failure
+    command: ["python", "-m", "uvicorn", "services.studio.app:app", "--host", "0.0.0.0", "--port", "8080", "--no-proxy-headers", "--no-access-log", "--limit-concurrency", "48"]
+    environment:
+      UMP_DB_HOST: postgres
+      UMP_STUDIO_FACTORY: ${UMP_STUDIO_FACTORY:-0}
+      UMP_STUDIO_COGNITIVE: ${UMP_STUDIO_COGNITIVE:-0}
+      UMP_STUDIO_ADAPTIVE: ${UMP_STUDIO_ADAPTIVE:-0}
+      UMP_STUDIO_SECURE_COOKIE: ${UMP_STUDIO_SECURE_COOKIE:-0}
+    networks: [studio-db, studio-ui, reference, artifacts]
+    volumes:
+      - p6-studio:/run/ump/database:ro
+      - p6-studio:/run/ump/studio:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/healthz', timeout=4)"]
+      interval: 3s
+      timeout: 5s
+      retries: 24
+
+  studio-web:
+    profiles: [studio]
+    build: studio/frontend
+    user: "101:101"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 48
+    cpus: 0.5
+    mem_limit: 128m
+    environment: {NGINX_ENTRYPOINT_QUIET_LOGS: "1"}
+    tmpfs: ["/tmp:mode=1777"]
+    ports:
+      - "127.0.0.1:${UMP_STUDIO_PORT:-8076}:8080"
+    networks: [studio-ui, studio-edge]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 3s
+      timeout: 3s
+      retries: 16
+
+networks:
+  studio-db: {internal: true}
+  studio-ui: {internal: true}
+  studio-edge: {}
+
+volumes:
+  p6-studio:
+  p6-test:
