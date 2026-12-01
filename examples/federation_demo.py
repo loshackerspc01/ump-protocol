@@ -106,15 +106,20 @@ def partition():
     request_id = cognitive.client().submit(federated_request(resource_budget=BUDGET | {"replans": 0, "workflows": 1}))["request_id"]
 
     def independent():
-        identity = workflow(request_id)
-        if identity:
-            result = {row["peer_id"]: row for row in reader().executions(identity, "tenant-a.client")["items"]}
-            return result if (result.get("ump-c", {}).get("state") == "COMPLETED"
-                              and result.get("ump-b", {}).get("state") in ("QUEUED", "RUNNING")
-                              and result["ump-b"]["tries"] > 0) else None
+        status = cognitive.client().status(request_id)
+        if status["state"] in cognitive.TERMINAL:
+            raise AssertionError(f"Original workflow ended during the partition: {status['state']}")
+        if status["state"] != "EXECUTING":
+            return None
+        identity = status["plan"]["workflow"]["workflow_id"]
+        result = {row["peer_id"]: row for row in reader().executions(identity, "tenant-a.client")["items"]}
+        if (result.get("ump-c", {}).get("state") == "COMPLETED"
+            and result.get("ump-b", {}).get("state") in ("QUEUED", "RUNNING")
+            and result["ump-b"]["tries"] > 0):
+            return result
         return None
 
-    rows = until(independent, "C did not finish independently during partition")
+    rows = until(independent, "C did not finish independently during partition", timeout=65)
     exact_workflow = rows["ump-b"]["workflow_id"]
     print({"independent": rows["ump-c"]["state"], "disconnected_attempts": rows["ump-b"]["tries"],
            "workflow": exact_workflow}, file=sys.stderr)

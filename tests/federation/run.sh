@@ -65,7 +65,13 @@ for lane in $(printf '%s' "$instances" | fold -w1); do
             federation federation-edge federation-peer fed-proxy-classifier fed-proxy-analyzer \
             orchestrator outbox-dispatcher extractor analyzer classifier aggregator normalizer cognitive studio-web studio-api
     else
-        compose "$lane" up -d --no-build --wait --wait-timeout 150
+        case "$lane/$topology" in
+            b/two) set -- fed-export-classifier fed-export-analyzer ;;
+            b/three) set -- fed-export-classifier ;;
+            c/three) set -- fed-export-analyzer ;;
+        esac
+        compose "$lane" up -d --no-build --wait --wait-timeout 150 \
+            federation federation-edge federation-peer runtime orchestrator outbox-dispatcher "$@"
     fi
     tools "$lane" bootstrap "$lane" "$topology"
 done
