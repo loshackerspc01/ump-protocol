@@ -28,6 +28,9 @@ with psycopg.connect(host="postgres", dbname="ump", user="postgres", password=se
     if os.environ.get("UMP_STUDIO") == "1":
         roles += ("studio",)
         paths += list(Path("/app/phase6").glob("*.sql"))
+    if os.environ.get("UMP_FEDERATION") == "1":
+        roles += ("federation",)
+        paths += list(Path("/app/phase7").glob("*.sql"))
     for role in roles:
         name = f"ump_{role}"
         directory = role.replace("_", "-")

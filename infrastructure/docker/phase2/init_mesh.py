@@ -16,6 +16,10 @@ if COGNITIVE:
 ADAPTIVE = os.environ.get("UMP_ADAPTIVE") == "1"
 if ADAPTIVE:
     WORKERS += ("adaptive-analyzer",)
+FEDERATION = os.environ.get("UMP_FEDERATION") == "1"
+FED_WORKERS = ("fed-proxy-classifier", "fed-proxy-analyzer", "fed-export-classifier", "fed-export-analyzer")
+if FEDERATION:
+    WORKERS += FED_WORKERS
 IDENTITIES = (*WORKERS, "runtime", "client", "observer", "dispatcher", "bus-admin")
 
 
@@ -79,11 +83,17 @@ owners = {}
 clients = {}
 scoped = {}
 artifact_readers = {}
+if FEDERATION:
+    persist("federation/password", token_urlsafe(32))
+    owners["federation-runtime"] = persist("federation/runtime-token", token_urlsafe(32))
+    persist("federation-admin/token", token_urlsafe(32))
+    persist("federation-read/token", token_urlsafe(32))
+    replace("federation/proxies.json", json.dumps({name: tokens[name] for name in FED_WORKERS if name.startswith("fed-proxy-")}))
 if COGNITIVE:
     principals = ("tenant-a.client", "tenant-b.client")
-    owners = {name: persist(f"cognitive/{name}.upstream", token_urlsafe(32)) for name in principals}
+    owners.update({name: persist(f"cognitive/{name}.upstream", token_urlsafe(32)) for name in principals})
     clients = {name: persist(f"cognitive/{name}.http", token_urlsafe(32)) for name in principals}
-    replace("cognitive/upstream.json", json.dumps(owners))
+    replace("cognitive/upstream.json", json.dumps({name: owners[name] for name in principals}))
     replace("cognitive/clients.json", json.dumps(clients))
     replace("cognitive-test/clients.json", json.dumps(clients))
     persist("cognitive/password", token_urlsafe(32))

@@ -51,7 +51,7 @@ export function readable(error: unknown) {
 
 export function getSession() { return request<Session>('/session') }
 
-export function useEvents(enabled: boolean, workflowId?: string) {
+export function useEvents(enabled: boolean, workflowId?: string, path = '/events') {
   const [records, set] = useState<EventRecord[]>([])
   const [connection, status] = useState<'connecting' | 'live' | 'reconnecting'>('connecting')
   useEffect(() => {
@@ -64,7 +64,7 @@ export function useEvents(enabled: boolean, workflowId?: string) {
     const pool = new AbortController()
     function connect(cursor?: number) {
       if (disposed) return
-      stream = new EventSource(BASE + '/events?stream=true' + (cursor === undefined ? '' : '&after=' + cursor) + suffix)
+      stream = new EventSource(BASE + path + '?stream=true' + (cursor === undefined ? '' : '&after=' + cursor) + suffix)
       stream.onopen = () => status('live')
       stream.onerror = () => status('reconnecting')
       stream.onmessage = event => {
@@ -73,12 +73,12 @@ export function useEvents(enabled: boolean, workflowId?: string) {
           ? previous : [record, ...previous].slice(0, 50))
       }
     }
-    request<{items: EventRecord[]; next_after: number}>('/events?' + suffix.slice(1), {signal: pool.signal}).then(snapshot => {
+    request<{items: EventRecord[]; next_after: number}>(path + '?' + suffix.slice(1), {signal: pool.signal}).then(snapshot => {
       if (disposed) return
       set(snapshot.items.slice(0, 50))
       connect(snapshot.next_after)
     }).catch(() => connect())
     return () => { disposed = true; pool.abort(); stream?.close() }
-  }, [enabled, workflowId])
+  }, [enabled, workflowId, path])
   return {records, connection}
 }

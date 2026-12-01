@@ -16,6 +16,8 @@
 !spec/schemas/cognitive/*.json
 !spec/schemas/adaptive/
 !spec/schemas/adaptive/*.json
+!spec/schemas/federation/
+!spec/schemas/federation/*.json
 !templates/
 !templates/factory/
 !templates/factory/*.py
@@ -37,6 +39,8 @@
 !infrastructure/docker/phase5/*.sql
 !infrastructure/docker/phase6/
 !infrastructure/docker/phase6/*.sql
+!infrastructure/docker/phase7/
+!infrastructure/docker/phase7/*.sql
 !examples/
 !examples/*.py
 !tests/

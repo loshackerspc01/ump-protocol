@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.7/federation-event.json",
+  "type": "object",
+  "properties": {
+    "message_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "instance_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "peer_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "correlation_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "timestamp": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/timestamp"
+    },
+    "event": {
+      "enum": [
+        "peer.verified",
+        "peer.disconnected",
+        "peer.revoked",
+        "identity.rotated",
+        "catalog.updated",
+        "execution.queued",
+        "execution.accepted",
+        "execution.completed",
+        "execution.failed",
+        "execution.cancelled",
+        "execution.reconciled",
+        "transfer.verified",
+        "authorization.denied"
+      ]
+    }
+  },
+  "required": [
+    "message_id",
+    "instance_id",
+    "timestamp",
+    "event"
+  ],
+  "additionalProperties": false
+}

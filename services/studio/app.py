@@ -13,10 +13,11 @@ from fastapi import Depends, Header, HTTPException, Query, Request, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse, StreamingResponse
 
-from services.common import api, read_document
+from services.common import api, read_document, secret
 from services.contracts import SCHEMAS
 from services.distributed.wire import now
 from ump.ai import ClientError, outbound
+from ump.federation import FederationClient
 
 from . import session as auth, workflows
 
@@ -25,6 +26,7 @@ ROOT = "/api/v1/studio"
 FACTORY = os.environ.get("UMP_STUDIO_FACTORY") == "1"
 COGNITIVE = os.environ.get("UMP_STUDIO_COGNITIVE") == "1"
 ADAPTIVE = os.environ.get("UMP_STUDIO_ADAPTIVE") == "1"
+FEDERATION = os.environ.get("UMP_STUDIO_FEDERATION") == "1"
 LIMIT = Query(25, ge=1, le=60)
 OFFSET = Query(0, ge=0, le=1000)
 CURSOR = Query(0, ge=0, lt=2**63)
@@ -72,7 +74,7 @@ def signin(request: Request, response: Response, body=Depends(read_document)):
 @app.get(ROOT + "/session")
 def identity(actor=Depends(auth.current)):
     return {"actor": actor.actor, "owner": actor.owner, "role": actor.role, "csrf": actor.csrf,
-            "features": {"factory": FACTORY, "cognitive": COGNITIVE, "adaptive": ADAPTIVE}}
+            "features": {"factory": FACTORY, "cognitive": COGNITIVE, "adaptive": ADAPTIVE, "federation": FEDERATION}}
 
 
 @app.delete(ROOT + "/session", status_code=204)
@@ -430,3 +432,55 @@ def adaptive(resource: str, limit: int = LIMIT, offset: int = OFFSET, actor=Depe
     if resource not in paths:
         raise HTTPException(404, "Adaptive resource unavailable")
     return upstream("adaptive", "/v1/adaptive/" + paths[resource], auth.upstream_tokens(actor.owner)["adaptive"])
+
+
+def federation_client():
+    capability(FEDERATION)
+    return FederationClient(secret("federation-read/token"))
+
+
+@app.get(ROOT + "/federation")
+def federation_snapshot(actor=Depends(auth.current)):
+    return federation_client().snapshot()
+
+
+@app.get(ROOT + "/federation/executions/{workflow_id}")
+def federation_executions(workflow_id: UUID, actor=Depends(auth.current)):
+    return federation_client().executions(workflow_id, actor.owner)
+
+
+@app.get(ROOT + "/federation/events")
+async def federation_events(request: Request, after: int = CURSOR, stream: bool = False,
+                            actor=Depends(auth.current)):
+    client = federation_client()
+    resumed = request.headers.get("last-event-id", "")
+    if resumed:
+        if not re.fullmatch(r"[0-9]{1,19}", resumed) or int(resumed) >= 2**63:
+            raise HTTPException(422, "Invalid event sequence")
+        after = max(after, int(resumed))
+
+    def read(position):
+        records = client.call(f"/events?after={position}")["items"]
+        return [row | {"type": row["kind"], "source": row["peer_id"]} for row in records]
+
+    if not stream:
+        rows = await asyncio.to_thread(read, after)
+        return {"items": list(reversed(rows)), "next_after": max((row["sequence"] for row in rows), default=after)}
+
+    async def frames():
+        position = after
+        deadline = monotonic() + 18
+        yield ": federation\n\n"
+        while monotonic() < deadline and not await request.is_disconnected():
+            try:
+                await asyncio.to_thread(auth.current, request)
+                rows = await asyncio.to_thread(read, position)
+            except (HTTPException, ClientError):
+                break
+            for row in rows:
+                position = row["sequence"]
+                yield f"id: {position}\ndata: {json.dumps(row, separators=(',', ':'))}\n\n"
+            await asyncio.sleep(1)
+
+    return StreamingResponse(frames(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})

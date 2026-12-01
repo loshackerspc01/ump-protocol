@@ -1,0 +1,5 @@
+services:
+  studio-api:
+    environment: {UMP_STUDIO_FEDERATION: "1"}
+    volumes:
+      - p7-read:/run/ump/federation-read:ro

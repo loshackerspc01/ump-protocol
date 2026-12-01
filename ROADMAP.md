@@ -26,4 +26,8 @@ The optional 0.6 reference brings Registry and owner-scoped topology, workflow, 
 
 ## 7. Distributed Federation
 
-Extend Studio's local instance descriptor for authenticated remote discovery, cross-instance data transfer, trust policy and federated workflow views. Each connection requires explicit configuration and authorized identity.
+The optional 0.7 reference adds explicit peer identity, mTLS, scoped catalogs, durable delegated execution and artifact verification. Studio shows observed topology and owner-scoped execution lineage. See the [Federation delivery report](docs/architecture/distributed-federation.md) for verified boundaries and outstanding scenarios.
+
+## 8. Production Infrastructure
+
+Validate federation across separately administered hosts. Verify availability, secret rotation, restore and retention on real deployments, then define capacity, service objectives and operational recovery. Maintain Compose as the development reference while evaluating optional Kubernetes, GitOps, and alternative transport or identity adapters.

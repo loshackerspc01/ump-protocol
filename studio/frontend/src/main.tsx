@@ -11,6 +11,7 @@ import type {Mode, Session} from './types'
 const Overview = lazy(() => import('./Overview'))
 const Builder = lazy(() => import('./Builder'))
 const Factory = lazy(() => import('./Factory'))
+const Federation = lazy(() => import('./Federation'))
 const workspace = () => import('./Workspace')
 const Services = lazy(() => workspace().then(value => ({default: value.Services})))
 const Artifacts = lazy(() => workspace().then(value => ({default: value.Artifacts})))
@@ -49,6 +50,7 @@ function Surface({section, mode, session, logout}: {section: string; mode: Mode;
       <a className="text-action" href={'/operate/' + section}>Open operational workspace →</a></section>
   </>
   switch (section) {
+    case 'federation': return session.features.federation ? <Federation/> : <PanelMessage error="Federation is not configured."/>
     case 'services': return <Services/>
     case 'artifacts': return <Artifacts/>
     case 'ai': return <Cognitive session={session}/>
@@ -64,7 +66,7 @@ function Surface({section, mode, session, logout}: {section: string; mode: Mode;
 function App() {
   const [, workspace, segment] = location.pathname.split('/')
   const mode: Mode = workspace === 'operate' ? 'operate' : 'demo'
-  const section = navigation.some(row => row[0] === segment) ? segment : 'overview'
+  const section = navigation.some(row => row[0] === segment) || (mode === 'operate' && segment === 'federation') ? segment : 'overview'
   const [session, setSession] = useState<Session>()
   const [loading, setLoading] = useState(mode === 'operate')
   const [error, setError] = useState('')
@@ -78,7 +80,7 @@ function App() {
   }, [mode])
   return <div className="app-shell" data-mode={mode}>
     <a href="#main" className="skip-link">Skip to workspace</a>
-    <Sidebar mode={mode} section={section}/>
+    <Sidebar mode={mode} section={section} federation={session?.features.federation}/>
     <main id="main" tabIndex={-1}>
       {mode === 'operate' && !session ?
         loading ? <PanelMessage pending/> : <Login error={error} onLogin={setSession}/> :
