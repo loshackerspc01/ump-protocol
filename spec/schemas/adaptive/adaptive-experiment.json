@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.5/adaptive-experiment.json",
+  "type": "object",
+  "properties": {
+    "experiment_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "proposal_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "dataset": {
+      "const": "analysis-holdout-v1"
+    },
+    "pairs": {
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 5
+    },
+    "deadline_seconds": {
+      "type": "integer",
+      "minimum": 30,
+      "maximum": 180
+    },
+    "max_workflows": {
+      "type": "integer",
+      "minimum": 6,
+      "maximum": 10
+    },
+    "min_improvement_percent": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 50
+    }
+  },
+  "required": [
+    "experiment_id",
+    "proposal_id",
+    "dataset",
+    "pairs",
+    "deadline_seconds",
+    "max_workflows",
+    "min_improvement_percent"
+  ],
+  "additionalProperties": false
+}

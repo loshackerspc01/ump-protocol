@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.5/adaptive-profile.json",
+  "type": "object",
+  "properties": {
+    "capability_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "service_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "service_version": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/version"
+    },
+    "samples": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000
+    },
+    "confidence": {
+      "enum": [
+        "insufficient",
+        "limited",
+        "observed"
+      ]
+    },
+    "success_rate": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "mean_ms": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "median_ms": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "p95_ms": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "p99_ms": {
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "capability_id",
+    "service_id",
+    "service_version",
+    "samples",
+    "confidence",
+    "success_rate",
+    "mean_ms",
+    "median_ms",
+    "p95_ms"
+  ],
+  "additionalProperties": false
+}
