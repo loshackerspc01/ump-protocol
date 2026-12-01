@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.7/federation-identity.json",
+  "type": "object",
+  "properties": {
+    "instance_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "instance_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "protocol_versions": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "0.7"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 1
+    },
+    "public_identity": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "trust_domain": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "environment_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "identity_expiration": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/timestamp"
+    },
+    "supported_features": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+      }
+    },
+    "status": {
+      "enum": [
+        "ACTIVE"
+      ]
+    }
+  },
+  "required": [
+    "instance_id",
+    "instance_name",
+    "protocol_versions",
+    "public_identity",
+    "trust_domain",
+    "environment_id",
+    "identity_expiration",
+    "supported_features",
+    "status"
+  ],
+  "additionalProperties": false
+}

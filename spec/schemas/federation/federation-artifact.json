@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.7/federation-artifact.json",
+  "type": "object",
+  "properties": {
+    "artifact_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "source_instance_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "destination_instance_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "workflow_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "content_type": {
+      "enum": [
+        "application/json"
+      ]
+    },
+    "size_bytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 32768
+    },
+    "checksum_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "classification": {
+      "enum": [
+        "public-synthetic",
+        "private"
+      ]
+    },
+    "schema_uri": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uri"
+    },
+    "data": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "artifact_id",
+    "source_instance_id",
+    "destination_instance_id",
+    "workflow_id",
+    "content_type",
+    "size_bytes",
+    "checksum_sha256",
+    "classification",
+    "schema_uri",
+    "data"
+  ],
+  "additionalProperties": false
+}
