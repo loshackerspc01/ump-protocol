@@ -2,7 +2,7 @@
 
 ## Baseline
 
-Phase 7 starts from Studio commit `a604300`. Prior phases already separate Registry and Runtime; persist message delivery and artifacts; gate Factory deployments through independent validation and approval; confine cognitive context to its owner; and separate adaptive recommendations from actuation. Studio projects authorized operational state. Earlier phases have independent runbooks and audit records. [Studio base pull request](https://github.com/loshackerspc01/ump-protocol/pull/6).
+Phase 7 starts from Studio commit `a604300`. Prior phases already separate Registry and Runtime and persist message delivery and artifacts. They gate Factory deployments through independent validation and approval, confine cognitive context to its owner, and separate adaptive recommendations from actuation. Studio projects authorized operational state. Earlier phases have independent runbooks and audit records. [Studio base pull request](https://github.com/loshackerspc01/ump-protocol/pull/6).
 
 | Phase | Baseline reproduction | Coverage |
 | --- | --- | --- |

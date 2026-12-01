@@ -22,7 +22,7 @@ test('authorized topology, catalog, live events and owner-scoped remote lineage 
   await page.getByRole('button', {name: 'Inspect remote tasks'}).click()
   const remote = page.getByRole('region', {name: 'Remote executions'})
   await remote.locator('summary').filter({hasText: 'classify'}).click()
-  await expect(remote.getByText('Result SHA-256', {exact: true})).toBeVisible()
+  await expect(remote.locator('details[open]').getByText('Result SHA-256', {exact: true})).toBeVisible()
   await expect(remote.getByText('COMPLETED')).toHaveCount(2)
   await page.evaluate(() => document.fonts.ready)
   expect(await page.evaluate(() => ({

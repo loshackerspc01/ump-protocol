@@ -85,20 +85,6 @@ for lane in $(printf '%s' "$instances" | fold -w1); do
     container=$(compose "$lane" ps -q federation-peer)
     docker stats --no-stream --format '{{.Name}} cpu={{.CPUPerc}} memory={{.MemUsage}}' "$container"
 done
-if [ "${UMP_FED_SKIP_BROWSER:-0}" != 1 ]; then
-    proof=${UMP_FED_REPORT_DIR:-$(mktemp -d)}
-    mkdir -p "$proof"
-    workflow=$(tools a workflow "$run")
-    compose a build studio-tests
-    name="ump7-$tag-browser"
-    browser_status=0
-    compose a run --no-deps -T --name "$name" -e "UMP_FED_TEST_WORKFLOW=$workflow" \
-        studio-tests npx playwright test --grep '@federation' || browser_status=$?
-    docker cp "$name:/proof/." "$proof"
-    docker container rm -f "$name" >/dev/null
-    [ "$browser_status" = 0 ]
-    printf '%s\n' "Federation proof directory: $proof"
-fi
 if [ "$topology" = three ]; then
     compose b stop federation-edge
     interrupted=$(tools a submit)
@@ -108,6 +94,21 @@ if [ "$topology" = three ]; then
     tools a verify "$interrupted" "$topology" recovered
     tools a throughput
 fi
+
+browser_status=0
+if [ "${UMP_FED_SKIP_BROWSER:-0}" != 1 ]; then
+    proof=${UMP_FED_REPORT_DIR:-$(mktemp -d)}
+    mkdir -p "$proof"
+    workflow=$(tools a workflow "$run")
+    compose a build studio-tests
+    name="ump7-$tag-browser"
+    compose a run --no-deps -T --name "$name" -e "UMP_FED_TEST_WORKFLOW=$workflow" \
+        studio-tests npx playwright test --grep '@federation' || browser_status=$?
+    docker cp "$name:/proof/." "$proof"
+    docker container rm -f "$name" >/dev/null
+    printf '%s\n' "Federation proof directory: $proof"
+fi
+
 original=$(compose a exec -T federation-peer python -c 'from services.federation.model import own; print(own()["public_identity"])')
 fingerprint=$(compose b exec -T federation-peer python -c 'from services.federation.model import own; print(own()["public_identity"])')
 tools b rotate 0000000000000000000000000000000000000000000000000000000000000000
@@ -118,3 +119,4 @@ tools b revoke-origin
 compose a exec -T federation-peer python - denied "ump-$tag-b-edge" "$fingerprint" ump-b < tests/federation/probe.py
 tools a revoke-target
 tools a discover-revoked
+[ "$browser_status" = 0 ]
