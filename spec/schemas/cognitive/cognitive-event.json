@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.4/cognitive-event.json",
+  "type": "object",
+  "properties": {
+    "protocol_version": {
+      "enum": [
+        "0.2"
+      ]
+    },
+    "schema_version": {
+      "enum": [
+        "1"
+      ]
+    },
+    "message_type": {
+      "enum": [
+        "cognitive.requested",
+        "cognitive.interpreted",
+        "cognitive.clarification_required",
+        "cognitive.context_retrieved",
+        "cognitive.reasoning_completed",
+        "cognitive.plan_created",
+        "cognitive.plan_validated",
+        "cognitive.plan_rejected",
+        "cognitive.execution_started",
+        "cognitive.evaluation_completed",
+        "cognitive.replanning_requested",
+        "cognitive.response_generated",
+        "cognitive.completed",
+        "cognitive.partially_completed",
+        "cognitive.failed",
+        "cognitive.cancelled",
+        "cognitive.expired",
+        "cognitive.waiting_capability",
+        "cognitive.waiting_approval",
+        "memory.created",
+        "memory.updated",
+        "memory.deleted",
+        "memory.retrieved",
+        "knowledge.indexed",
+        "knowledge.retrieved",
+        "knowledge.deleted",
+        "procedure.proposed",
+        "procedure.validated",
+        "procedure.reused"
+      ]
+    },
+    "message_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "correlation_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "source_service": {
+      "enum": [
+        "cognitive"
+      ]
+    },
+    "timestamp": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/timestamp"
+    },
+    "request_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "session_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "workflow_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "plan_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+        },
+        "reason": {
+          "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "protocol_version",
+    "schema_version",
+    "message_type",
+    "message_id",
+    "correlation_id",
+    "source_service",
+    "timestamp",
+    "payload"
+  ],
+  "additionalProperties": false
+}

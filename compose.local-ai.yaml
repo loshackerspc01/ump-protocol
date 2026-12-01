@@ -1,0 +1,43 @@
+services:
+  cognitive:
+    environment:
+      UMP_OLLAMA_MODEL: qwen2.5:0.5b
+      UMP_OLLAMA_DIGEST: ${UMP_OLLAMA_DIGEST:-a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67}
+    networks: [ai-model]
+    depends_on:
+      ollama:
+        condition: service_healthy
+
+  ollama:
+    profiles: [cognitive, local-ai]
+    image: ollama/ollama:0.13.5@sha256:2c9595c555fd70a28363489ac03bd5bf9e7c5bdf2890373c3a830ffd7252ce6d
+    user: "999:999"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 96
+    cpus: 2
+    mem_limit: 2304m
+    tmpfs: ["/tmp:mode=1777"]
+    environment:
+      HOME: /tmp
+      OLLAMA_MODELS: /models
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+    volumes:
+      - ai-model-data:/models:ro
+    networks: [ai-model]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 3s
+      timeout: 6s
+      retries: 20
+
+networks:
+  ai-model: {internal: true}
+
+volumes:
+  ai-model-data:
+    external: true
+    name: ${UMP_MODEL_VOLUME:-ump4-local-model}

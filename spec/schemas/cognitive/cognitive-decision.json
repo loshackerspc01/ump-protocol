@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.4/cognitive-decision.json",
+  "type": "object",
+  "properties": {
+    "decision_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "objective_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "proposed_strategy": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "assumptions": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+      }
+    },
+    "evidence_references": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uri"
+      }
+    },
+    "required_capabilities": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+      }
+    },
+    "alternatives": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+      }
+    },
+    "estimated_cost": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000
+    },
+    "estimated_risk": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    "uncertainty": {
+      "enum": [
+        "none",
+        "bounded",
+        "high"
+      ]
+    },
+    "acceptance_criteria": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+      }
+    }
+  },
+  "required": [
+    "decision_id",
+    "objective_id",
+    "proposed_strategy",
+    "assumptions",
+    "evidence_references",
+    "required_capabilities",
+    "alternatives",
+    "estimated_cost",
+    "estimated_risk",
+    "uncertainty",
+    "acceptance_criteria"
+  ],
+  "additionalProperties": false
+}

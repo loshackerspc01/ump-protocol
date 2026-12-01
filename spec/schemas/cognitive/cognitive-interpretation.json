@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.4/cognitive-interpretation.json",
+  "type": "object",
+  "properties": {
+    "intent": {
+      "enum": [
+        "analyze_document",
+        "clarify"
+      ]
+    }
+  },
+  "required": [
+    "intent"
+  ],
+  "additionalProperties": false
+}

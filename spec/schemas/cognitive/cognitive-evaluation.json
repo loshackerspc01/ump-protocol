@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.4/cognitive-evaluation.json",
+  "type": "object",
+  "properties": {
+    "evaluation_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "objective_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "workflow_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "result_status": {
+      "enum": [
+        "SUCCESS",
+        "PARTIAL_SUCCESS",
+        "RETRYABLE_FAILURE",
+        "NON_RETRYABLE_FAILURE",
+        "INSUFFICIENT_EVIDENCE",
+        "POLICY_REJECTED"
+      ]
+    },
+    "acceptance_criteria_results": {
+      "type": "object",
+      "maxProperties": 8,
+      "additionalProperties": {
+        "type": "boolean"
+      }
+    },
+    "validation_errors": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+      }
+    },
+    "missing_information": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+      }
+    },
+    "evidence_references": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uri"
+      }
+    },
+    "uncertainty": {
+      "enum": [
+        "none",
+        "bounded",
+        "high"
+      ]
+    },
+    "suggested_next_action": {
+      "enum": [
+        "finish",
+        "partial",
+        "replan",
+        "review"
+      ]
+    }
+  },
+  "required": [
+    "evaluation_id",
+    "objective_id",
+    "workflow_id",
+    "result_status",
+    "acceptance_criteria_results",
+    "validation_errors",
+    "missing_information",
+    "evidence_references",
+    "uncertainty",
+    "suggested_next_action"
+  ],
+  "additionalProperties": false
+}

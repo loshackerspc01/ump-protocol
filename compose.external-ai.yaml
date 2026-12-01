@@ -1,0 +1,43 @@
+services:
+  cognitive:
+    environment:
+      UMP_EXTERNAL_AI: "1"
+      UMP_EXTERNAL_CALL_MICROS: ${UMP_EXTERNAL_CALL_MICROS:-1}
+    networks: [ai-external]
+    volumes:
+      - p4-external:/run/ump/external:ro
+
+  external-model:
+    profiles: [cognitive, external-ai]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/distributed.Dockerfile
+      target: app
+    user: "999:999"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 48
+    cpus: 1
+    mem_limit: 192m
+    command: ["python", "-m", "uvicorn", "services.cognitive.external:app", "--host", "0.0.0.0", "--port", "8080", "--no-proxy-headers", "--no-access-log", "--limit-concurrency", "8"]
+    environment:
+      UMP_CHAT_ENDPOINT: ${UMP_CHAT_ENDPOINT:-}
+      UMP_CHAT_MODEL: ${UMP_CHAT_MODEL:-}
+    depends_on:
+      mesh-init:
+        condition: service_completed_successfully
+    networks: [ai-external, model-egress]
+    volumes:
+      - p4-external:/run/ump/external:ro
+    secrets:
+      - source: upstream_ai_key
+        target: /run/ump/api/key
+
+networks:
+  ai-external: {internal: true}
+  model-egress: {}
+
+secrets:
+  upstream_ai_key:
+    file: ${UMP_CHAT_KEY_FILE:-/dev/null}

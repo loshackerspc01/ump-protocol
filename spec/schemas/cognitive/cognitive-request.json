@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.4/cognitive-request.json",
+  "type": "object",
+  "properties": {
+    "request_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "session_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "correlation_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "user_input": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1200
+    },
+    "language": {
+      "enum": [
+        "es",
+        "en"
+      ]
+    },
+    "document_text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "document_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "knowledge_query": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "analysis_depth": {
+      "enum": [
+        "standard",
+        "detailed"
+      ]
+    },
+    "allow_provision": {
+      "type": "boolean"
+    },
+    "retain_experience": {
+      "type": "boolean"
+    },
+    "privacy": {
+      "enum": [
+        "private",
+        "public"
+      ]
+    },
+    "provider": {
+      "enum": [
+        "deterministic",
+        "ollama",
+        "external"
+      ]
+    },
+    "allow_fallback": {
+      "type": "boolean"
+    },
+    "resource_budget": {
+      "$ref": "cognitive-budget.json"
+    }
+  },
+  "required": [
+    "request_id",
+    "session_id",
+    "user_input"
+  ],
+  "additionalProperties": false
+}

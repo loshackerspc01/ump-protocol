@@ -2,6 +2,10 @@
 
 UMP is an experimental interoperability protocol for discovering and composing services. The [0.1 draft](spec/UMP-0.1.md) defines the contracts. This repository also provides a container-native development reference.
 
+## Run a cognitive request
+
+The optional Cognitive Core accepts a text request, validates a plan against approved capabilities, delegates execution to Runtime, and checks the returned artifacts. Run the containerized deterministic demonstration with `sh tests/cognitive/run.sh`. The [configuration guide](docs/cognitive.md) covers the SDK, a real local Ollama model, and the optional MCP and A2A adapters. See the [0.4 profile](spec/UMP-0.4.md) and [verification report](docs/architecture/ai-cognitive-integration.md).
+
 ## Provision an approved service
 
 The optional Factory profile provisions repository-owned templates through a private OCI registry, independent validation and human approval. The demo resumes a workflow waiting for a statistical analyzer, writes its output to the Artifact Store and reuses the approved capability on a later run.

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.4/cognitive-analysis.json",
+  "type": "object",
+  "properties": {
+    "words": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4096
+    },
+    "characters": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4096
+    },
+    "mean_word_length_hundredths": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 409600
+    },
+    "category": {
+      "enum": [
+        "short",
+        "long"
+      ]
+    }
+  },
+  "required": [
+    "words",
+    "characters",
+    "mean_word_length_hundredths",
+    "category"
+  ],
+  "additionalProperties": false
+}

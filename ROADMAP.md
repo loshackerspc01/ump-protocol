@@ -14,8 +14,8 @@ The trusted Factory profile provisions deterministic source, publishes an OCI im
 
 ## 4. AI Integration
 
-Integrate provider-independent planning and capability generation. Evaluate MCP and A2A adapters against concrete interoperability requirements. Add a Python SDK and validate the protocol against other languages.
+The 0.4 reference provides a Python AI SDK, a bounded cognitive coordinator, local knowledge retrieval, artifact-based evaluation and approved Factory reuse. See the [verification report](docs/architecture/ai-cognitive-integration.md) and [provider guide](docs/cognitive.md). Cross-language conformance, external agent discovery and arbitrary generated services require separate milestones.
 
-## 5. Production Readiness
+## 5. Adaptive Runtime and production readiness
 
-Scale the runtime and registry, add workload identities and disaster recovery, and exercise observability, conformance, and cross-language compatibility. Evaluate Kubernetes once the container reference can demonstrate a complete distributed workflow.
+Evaluate read-only recommendations through the ports in `ump.adaptive` before authorizing any optimization. Scale the runtime and registry, add workload identities and disaster recovery, and exercise observability, conformance, and cross-language compatibility. Evaluate Kubernetes once the container reference can demonstrate a complete distributed workflow.

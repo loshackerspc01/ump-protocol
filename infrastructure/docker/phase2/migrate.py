@@ -17,6 +17,9 @@ with psycopg.connect(host="postgres", dbname="ump", user="postgres", password=se
     if os.environ.get("UMP_FACTORY") == "1":
         roles += ("factory", "builder", "validator", "policy", "controller")
         paths += list(Path("/app/phase3").glob("*.sql"))
+    if os.environ.get("UMP_COGNITIVE") == "1":
+        roles += ("cognitive",)
+        paths += list(Path("/app/phase4").glob("*.sql"))
     for role in roles:
         name = f"ump_{role}"
         if not db.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (name,)).fetchone():
