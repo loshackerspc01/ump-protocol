@@ -12,6 +12,8 @@
 !spec/schemas/distributed/*.json
 !spec/schemas/factory/
 !spec/schemas/factory/*.json
+!spec/schemas/cognitive/
+!spec/schemas/cognitive/*.json
 !templates/
 !templates/factory/
 !templates/factory/*.py
@@ -27,6 +29,8 @@
 !infrastructure/docker/phase3/*.py
 !infrastructure/docker/phase3/*.sql
 !infrastructure/docker/phase3/*.yaml
+!infrastructure/docker/phase4/
+!infrastructure/docker/phase4/*.sql
 !examples/
 !examples/*.py
 !tests/

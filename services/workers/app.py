@@ -6,7 +6,11 @@ from .sample import SERVICES
 from .sdk import Worker
 
 identity = os.environ["UMP_WORKER"]
-if identity not in SERVICES:
+if identity == "cognitive-reporter":
+    from services.cognitive.worker import WORKER
+
+    manifest, handler = WORKER
+elif identity not in SERVICES:
     from services.factory.workers import STATIC_WORKERS
 
     manifest, handler = STATIC_WORKERS[identity]

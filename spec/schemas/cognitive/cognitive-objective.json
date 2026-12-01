@@ -58,6 +58,13 @@
       "items": {
         "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
       }
+    },
+    "children": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "$ref": "#"
+      }
     }
   },
   "required": [

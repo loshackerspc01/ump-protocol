@@ -106,7 +106,7 @@ class CognitiveClient:
 
     def call(self, path: str, *, method="GET", body=None):
         raw, _ = outbound(self.host, "/v1" + path, method=method, body=body, token=self.token)
-        return json.loads(raw)
+        return json.loads(raw) if raw else None
 
     def submit(self, document):
         return self.call("/cognitive/requests", method="POST", body=document)
@@ -119,3 +119,19 @@ class CognitiveClient:
 
     def cancel(self, request_id):
         return self.call(f"/cognitive/requests/{identifier(request_id)}/cancel", method="POST")
+
+
+    def capabilities(self):
+        return self.call("/cognitive/capabilities")
+
+    def contract(self, name):
+        return self.call(f"/cognitive/contracts/{quote(name, safe='')}")
+
+    def approval(self, request_id):
+        return self.call(f"/cognitive/requests/{identifier(request_id)}/approval")
+
+    def budget(self, request_id):
+        return self.call(f"/cognitive/requests/{identifier(request_id)}/budget")
+
+    def artifacts(self, request_id):
+        return self.call(f"/cognitive/requests/{identifier(request_id)}/artifacts")

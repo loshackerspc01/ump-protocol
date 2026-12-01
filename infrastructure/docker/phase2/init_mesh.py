@@ -10,6 +10,9 @@ ROOT = Path("/run/ump")
 WORKERS = ("extractor", "analyzer", "classifier", "aggregator", "echo")
 if os.environ.get("UMP_FACTORY") == "1":
     WORKERS += ("normalizer", "report-generator", "stats-v1", "stats-v2")
+COGNITIVE = os.environ.get("UMP_COGNITIVE") == "1"
+if COGNITIVE:
+    WORKERS += ("cognitive-reporter",)
 IDENTITIES = (*WORKERS, "runtime", "client", "observer", "dispatcher", "bus-admin")
 
 
@@ -66,8 +69,18 @@ replace("broker/nats.conf", json.dumps({
     "jetstream": {"store_dir": "/data", "max_mem_store": 33554432, "max_file_store": 134217728},
     "authorization": {"users": users},
 }))
-replace("runtime-auth/identities.json", json.dumps({k: tokens[k] for k in ("client", "observer")}))
-replace("artifact-auth/identities.json", json.dumps({k: tokens[k] for k in (*WORKERS, "client", "observer", "runtime")}))
+owners = {}
+if COGNITIVE:
+    principals = ("tenant-a.client", "tenant-b.client")
+    owners = {name: persist(f"cognitive/{name}.upstream", token_urlsafe(32)) for name in principals}
+    clients = {name: persist(f"cognitive/{name}.http", token_urlsafe(32)) for name in principals}
+    replace("cognitive/upstream.json", json.dumps(owners))
+    replace("cognitive/clients.json", json.dumps(clients))
+    replace("cognitive-test/clients.json", json.dumps(clients))
+    persist("cognitive/password", token_urlsafe(32))
+    persist("external/token", token_urlsafe(32))
+replace("runtime-auth/identities.json", json.dumps({k: tokens[k] for k in ("client", "observer")} | owners))
+replace("artifact-auth/identities.json", json.dumps({k: tokens[k] for k in (*WORKERS, "client", "observer", "runtime")} | owners))
 peer_token = persist("analyzer/direct", token_urlsafe(32))
 replace("extractor/direct", peer_token)
 persist("object/access", "GK" + token_hex(16))

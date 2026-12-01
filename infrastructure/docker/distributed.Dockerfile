@@ -12,7 +12,8 @@ FROM base AS mesh-init
 RUN install -d -m 0700 -o 999 -g 999 \
     /run/ump/admin /run/ump/artifact /run/ump/artifact-auth /run/ump/broker /run/ump/bus-admin /run/ump/client /run/ump/observer /run/ump/dispatcher /run/ump/runtime /run/ump/runtime-auth /run/ump/object /run/ump/extractor /run/ump/analyzer /run/ump/classifier /run/ump/aggregator /run/ump/echo \
     /run/ump/normalizer /run/ump/report-generator /run/ump/stats-v1 /run/ump/stats-v2 \
-    /run/ump/factory /run/ump/builder /run/ump/validator /run/ump/policy /run/ump/controller /run/ump/operators /run/ump/approval
+    /run/ump/factory /run/ump/builder /run/ump/validator /run/ump/policy /run/ump/controller /run/ump/operators /run/ump/approval \
+    /run/ump/cognitive /run/ump/cognitive-test /run/ump/external /run/ump/cognitive-reporter
 COPY infrastructure/docker/phase2/init_mesh.py /app/
 USER 999:999
 CMD ["python", "init_mesh.py"]
@@ -39,6 +40,7 @@ COPY src/ /app/src/
 COPY spec/schemas/ /app/spec/schemas/
 COPY infrastructure/docker/phase2/ /app/phase2/
 COPY infrastructure/docker/phase3/ /app/phase3/
+COPY infrastructure/docker/phase4/ /app/phase4/
 COPY templates/factory/ /app/templates/factory/
 USER 999:999
 

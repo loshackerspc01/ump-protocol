@@ -1,0 +1,92 @@
+x-build: &cognitive-build
+  context: .
+  dockerfile: infrastructure/docker/distributed.Dockerfile
+  target: app
+
+x-restricted: &cognitive-restricted
+  user: "999:999"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 64
+  cpus: 1
+  mem_limit: 256m
+
+x-api: &cognitive-api
+  <<: *cognitive-restricted
+  build: *cognitive-build
+  restart: on-failure
+  healthcheck:
+    test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/healthz', timeout=5)"]
+    interval: 3s
+    timeout: 6s
+    retries: 24
+
+services:
+  mesh-init:
+    environment: {UMP_COGNITIVE: "1"}
+    volumes:
+      - p4-cognitive:/run/ump/cognitive
+      - p4-test:/run/ump/cognitive-test
+      - p4-external:/run/ump/external
+      - p4-reporter:/run/ump/cognitive-reporter
+
+  migrate:
+    environment: {UMP_COGNITIVE: "1"}
+    volumes:
+      - p4-cognitive:/run/ump/cognitive:ro
+
+  bus-init:
+    environment: {UMP_COGNITIVE: "1"}
+
+  postgres:
+    networks: [cognitive-db]
+
+  cognitive:
+    <<: *cognitive-api
+    profiles: [cognitive]
+    command: ["python", "-m", "uvicorn", "services.cognitive.app:app", "--host", "0.0.0.0", "--port", "8080", "--no-proxy-headers", "--no-access-log", "--limit-concurrency", "24"]
+    environment:
+      UMP_DB_HOST: postgres
+      UMP_FACTORY: ${UMP_COGNITIVE_FACTORY:-0}
+      UMP_COGNITIVE_INTEROP: ${UMP_COGNITIVE_INTEROP:-0}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      registry:
+        condition: service_healthy
+      runtime:
+        condition: service_healthy
+      artifact-store:
+        condition: service_healthy
+    networks: [cognitive-db, reference, artifacts]
+    volumes:
+      - p4-cognitive:/run/ump/cognitive:ro
+      - p4-cognitive:/run/ump/database:ro
+
+  cognitive-reporter:
+    <<: *cognitive-api
+    profiles: [cognitive]
+    command: ["python", "-m", "uvicorn", "services.workers.app:app", "--host", "0.0.0.0", "--port", "8080", "--no-proxy-headers", "--limit-concurrency", "8"]
+    environment: {UMP_WORKER: cognitive-reporter}
+    depends_on:
+      bus-init:
+        condition: service_completed_successfully
+      artifact-store:
+        condition: service_healthy
+    networks: [bus, artifacts]
+    volumes:
+      - p4-reporter:/run/ump/identity:ro
+
+  tools:
+    volumes:
+      - p4-test:/run/ump/cognitive-test:ro
+
+networks:
+  cognitive-db: {internal: true}
+
+volumes:
+  p4-cognitive:
+  p4-test:
+  p4-external:
+  p4-reporter:
