@@ -16,6 +16,10 @@ The trusted Factory profile provisions deterministic source, publishes an OCI im
 
 The 0.4 reference provides a Python AI SDK, a bounded cognitive coordinator, local knowledge retrieval, artifact-based evaluation and approved Factory reuse. See the [verification report](docs/architecture/ai-cognitive-integration.md) and [provider guide](docs/cognitive.md). Cross-language conformance, external agent discovery and arbitrary generated services require separate milestones.
 
-## 5. Adaptive Runtime and production readiness
+## 5. Adaptive Runtime and operational learning
 
-Evaluate read-only recommendations through the ports in `ump.adaptive` before authorizing any optimization. Scale the runtime and registry, add workload identities and disaster recovery, and exercise observability, conformance, and cross-language compatibility. Evaluate Kubernetes once the container reference can demonstrate a complete distributed workflow.
+The optional 0.5 profile compares versioned workflows with authoritative Runtime observations, holdout experiments, independent validation, and audited manual promotion and rollback. See the [Adaptive Runtime report](docs/architecture/adaptive-runtime.md). Automated policy-gated promotion, general workflow transformations, measured infrastructure costs and stronger production isolation are future work.
+
+## 6. UMP Studio
+
+Compose scoped Registry, Runtime, Factory, Artifact Store and Adaptive Runtime views with authorized event subscriptions. A future UI can inspect DAGs, lifecycle events, artifacts, policy decisions and verification evidence.

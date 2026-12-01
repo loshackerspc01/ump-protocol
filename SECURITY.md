@@ -27,4 +27,10 @@ Model input is limited to the text request. Retrieved documents, artifacts, memo
 
 This is a development profile with shared PostgreSQL and internal bearer-token HTTP. Its guarantees rely on trusted operators, Runtime, Registry and the artifact service. Use encrypted transport, workload identity, reviewed tenant isolation, storage encryption and audited retention controls for production. Refer to the [cognitive architecture and threat model](docs/architecture/ai-cognitive-integration.md).
 
+## Adaptive profile
+
+The adaptive gateway, validator and policy controller have separate PostgreSQL roles. The validator reads synthetic artifacts with a dedicated credential unavailable to Runtime. The policy endpoint and operator credential reside on a separate management network. None of the three services mounts the Docker socket, Factory credentials or Registry registration authority.
+
+The adaptive coordinator treats broker wake-ups as hints and reconciles committed Runtime records. The promotion decision binds the exact candidate and independent evaluation; a failed result can suspend selection until an operator rolls back. Private episodes stay under the existing Cognitive store and its consent lifecycle. The optional OTLP pipeline exports synthetic identifiers and timings locally. See the [adaptive threat model](docs/architecture/adaptive-runtime.md).
+
 Report security issues through the [repository Security area](https://github.com/loshackerspc01/ump-protocol/security). Keep credentials and deployment details out of public reports.
