@@ -13,7 +13,7 @@ from services.artifacts.app import BUCKET, storage
 from services.common import json_bytes, secret
 from services.distributed.auth import call
 from services.distributed.transport import JetStreamTransport
-from services.distributed.wire import envelope, structured_error
+from services.distributed.wire import digest, envelope, structured_error
 
 
 async def publish(mode):
@@ -76,7 +76,15 @@ def confirm_deleted(key):
 if __name__ == "__main__":
     mode = sys.argv[1]
     if mode == "corrupt":
-        storage().put_object(Bucket=BUCKET, Key=sys.argv[2], Body=b'{"text":"corrupt"}')
+        key = sys.argv[2]
+        response = storage().get_object(Bucket=BUCKET, Key=key)
+        with response["Body"] as body:
+            original = body.read()
+        fixture = json.loads(original)
+        assert fixture["text"].startswith("await-corruption:"), "Expected a disposable corruption fixture"
+        changed = json_bytes({"text": "A" + fixture["text"][1:]})
+        assert len(changed) == len(original) and digest(changed) != digest(original)
+        storage().put_object(Bucket=BUCKET, Key=key, Body=changed, ContentType="application/json")
     elif mode == "deleted":
         confirm_deleted(sys.argv[2])
     elif mode == "direct":

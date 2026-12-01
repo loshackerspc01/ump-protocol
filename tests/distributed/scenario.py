@@ -5,10 +5,16 @@ import sys
 
 from examples.distributed_demo import definition, expect, register, result, runtime, status, submit, task, terminal, wait_for
 from services.distributed.auth import artifacts
+from services.distributed.wire import digest
 
 
 def create(payload, timeout="25"):
-    print(submit(definition([task("echo", "echo", payload={"text": payload}, timeout=int(timeout))])))
+    doc = definition([task("echo", "echo", payload={"text": payload}, timeout=int(timeout))])
+    if payload in {"await-corruption", "restart-first"}:
+        doc["tasks"][0]["payload"]["text"] = f"{payload}:{doc['workflow_id']}"
+    if payload == "await-corruption":
+        doc["tasks"].append(task("analyze", "analyzer", dependencies={"source": "echo"}))
+    print(submit(doc))
 
 
 def state(workflow_id, expected, task_id="echo"):
@@ -30,9 +36,15 @@ def expired(workflow_id):
 
 
 def wait_artifact(workflow_id):
-    artifact_id = status(workflow_id)["tasks"]["echo"]["execution_id"]
-    wait_for(lambda: artifacts(f"/objects/{artifact_id}")[0] == 200)
-    print(artifact_id)
+    path = f"/objects/{status(workflow_id)['tasks']['echo']['execution_id']}"
+    wait_for(lambda: artifacts(path)[0] == 200)
+    ref = expect(*artifacts(path), 200)
+    code, data = artifacts(path + "/data")
+    assert code == 200 and len(data) == ref["size_bytes"] and digest(data) == ref["checksum_sha256"]
+    assert json.loads(data) == {"text": f"await-corruption:{workflow_id}"}
+    current = status(workflow_id)
+    assert current["status"] == "RUNNING" and current["tasks"]["analyze"]["execution_id"] is None
+    print(ref["artifact_id"])
 
 
 def corrupt_bytes(artifact_id):
@@ -43,7 +55,12 @@ def corrupt_bytes(artifact_id):
 def corrupt_rejected(workflow_id):
     workflow = terminal(workflow_id)
     assert workflow["status"] == "FAILED", workflow
-    assert workflow["tasks"]["echo"]["error"]["code"] == "invalid-artifact", workflow
+    producer = workflow["tasks"]["echo"]
+    dependent = workflow["tasks"]["analyze"]
+    assert producer["error"]["code"] == "invalid-artifact" and producer["artifact"] is None, workflow
+    assert dependent["state"] == "CANCELLED" and dependent["execution_id"] is None, workflow
+    assert [attempt["task_id"] for attempt in workflow["attempts"]] == ["echo"], workflow
+    print("Corruption rejected before the dependent task was admitted")
 
 
 def delete(workflow_id):

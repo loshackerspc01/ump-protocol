@@ -1,0 +1,54 @@
+"""Project safe diagnostic fields from container test output."""
+
+from pathlib import Path
+import re
+import sys
+
+ROOT = Path("/audit")
+CHECKPOINTS = (
+    "Artifact Store rejected the corrupted bytes",
+    "Corruption rejected before the dependent task was admitted",
+    "Pending command survived PostgreSQL and JetStream restart",
+    "Artifact deletion was confirmed in S3",
+    "Per-service broker policy refused foreign results and commands",
+    "Runtime completed the original workflow while both Studio services were stopped.",
+)
+FRAMES = re.compile(r'File "/app/((?:services|tests|examples)/[a-z0-9_/-]+\.py)", line ([0-9]{1,6})')
+TEST_TOTAL = re.compile(r"(?:Ran [0-9]{1,4} tests? in [0-9.]+s|[0-9]{1,4} (?:passed|failed) \([0-9.]+s\))")
+REPETITION = re.compile(r"(?:Artifact corruption|Worker restart) repetition [0-9]{1,2} passed")
+FAILURE = re.compile(r"^(AssertionError|TimeoutError|ConnectionError|RuntimeError|OperationalError|ClientError|Error):")
+DOCKER_FAILURE = re.compile(r"(no space left on device|address already in use|unhealthy|failed to solve)", re.I)
+ESCAPE_CODES = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+
+
+def project(lines):
+    omitted = 0
+    for original in lines:
+        line = ESCAPE_CODES.sub("", original).strip()
+        frame = FRAMES.search(line)
+        total = TEST_TOTAL.search(line)
+        repeat = REPETITION.fullmatch(line)
+        checkpoint = next((item for item in CHECKPOINTS if line == item), None)
+        failure = FAILURE.match(line)
+        docker_failure = DOCKER_FAILURE.search(line)
+        if frame and (ROOT / frame[1]).is_file():
+            yield f"Traceback {frame[1]}:{frame[2]}"
+        elif total:
+            yield total[0]
+        elif repeat:
+            yield repeat[0]
+        elif checkpoint:
+            yield checkpoint
+        elif failure:
+            yield f"{failure[1]} (details withheld)"
+        elif docker_failure:
+            yield f"Container diagnostic: {docker_failure[0].lower()}"
+        else:
+            omitted += 1
+    yield f"Omitted {omitted} raw lines from the publishable diagnostic."
+
+
+if __name__ == "__main__":
+    with open(sys.argv[1], encoding="utf-8", errors="replace") as log:
+        for record in project(log):
+            print(record)

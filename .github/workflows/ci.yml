@@ -3,45 +3,38 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
-  containers:
+  regression:
+    name: ${{ matrix.suite }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: ${{ matrix.minutes }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: containers
+            minutes: 15
+          - suite: distributed
+            minutes: 20
+          - suite: factory
+            minutes: 17
+          - suite: cognitive
+            minutes: 18
+          - suite: adaptive
+            minutes: 18
+          - suite: studio
+            minutes: 22
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - name: Build and test UMP in Compose
-        run: sh tests/integration/run.sh
-  distributed:
-    runs-on: ubuntu-latest
-    timeout-minutes: 16
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - name: Run fault and workflow integration tests in Compose
-        run: sh tests/distributed/run.sh
-  factory:
-    runs-on: ubuntu-latest
-    timeout-minutes: 17
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - name: Build, approve and deploy a trusted OCI capability
-        run: sh tests/factory/run.sh
-  cognitive:
-    runs-on: ubuntu-latest
-    timeout-minutes: 18
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - name: Verify cognitive workflow, Factory approval, and procedure reuse
-        run: sh tests/cognitive/run.sh
-  adaptive:
-    runs-on: ubuntu-latest
-    timeout-minutes: 18
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - name: Benchmark, promote, and roll back a verified adaptive workflow
-        run: sh tests/adaptive/run.sh
-  studio:
-    runs-on: ubuntu-latest
-    timeout-minutes: 22
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - name: Verify Studio in Chromium with real UMP services
-        run: sh tests/studio/run.sh
+      - name: Run the Compose regression suite
+        env:
+          UMP_CI_SUITE: ${{ matrix.suite }}
+          UMP_CI_EVIDENCE: ${{ runner.temp }}/ump-ci-evidence
+        run: sh tests/ci/run-audited.sh "$UMP_CI_SUITE" "$UMP_CI_EVIDENCE"
+      - name: Preserve redacted diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ump-failure-${{ matrix.suite }}
+          path: ${{ runner.temp }}/ump-ci-evidence/${{ matrix.suite }}.log
+          if-no-files-found: error
+          retention-days: 7

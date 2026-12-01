@@ -1,6 +1,8 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/../.."
+repeats=${UMP_DISTRIBUTED_REPEATS:-3}
+case "$repeats" in [1-9]|1[0-5]) ;; *) exit 2 ;; esac
 
 tag=$(mktemp)
 project="ump-distributed-$(basename "$tag" | tr -cd 'a-zA-Z0-9' | tr '[:upper:]' '[:lower:]')"
@@ -56,22 +58,36 @@ WHERE subject='ump.command.echo.0_2_0' AND sent_at IS NULL AND body->>'workflow_
 SQL
 )
 [ "$pending_rows" -eq 1 ]
+compose restart --timeout 2 postgres
+compose up -d --no-deps --wait --wait-timeout 60 postgres
 compose restart runtime orchestrator nats
-compose up -d --wait --wait-timeout 60 runtime orchestrator
+compose up -d --no-deps --wait --wait-timeout 60 runtime orchestrator
+pending_rows=$(query -v workflow="$outbox" <<'SQL'
+SELECT count(*) FROM distributed.outbox
+WHERE subject='ump.command.echo.0_2_0' AND sent_at IS NULL AND body->>'workflow_id'=:'workflow';
+SQL
+)
+[ "$pending_rows" -eq 1 ]
+printf '%s\n' "Pending command survived PostgreSQL and JetStream restart"
 compose stop registry
 compose start outbox-dispatcher
 scenario completed "$outbox" durable-outbox
 compose start registry
 compose up -d --wait --wait-timeout 60 registry
 
-restarted=$(scenario create restart-first 8)
-scenario state "$restarted" RUNNING
-compose restart --timeout 2 echo
-scenario completed "$restarted" restart-first 2
-query -v workflow="$restarted" <<'SQL' | compose exec -T echo python -m distributed.probes late
+iteration=1
+while [ "$iteration" -le "$repeats" ]; do
+    restarted=$(scenario create restart-first 14)
+    scenario state "$restarted" RUNNING
+    compose restart --timeout 2 echo
+    scenario completed "$restarted" "restart-first:$restarted" 2
+    query -v workflow="$restarted" <<'SQL' | compose exec -T echo python -m distributed.probes late
 SELECT body FROM distributed.outbox
 WHERE subject='ump.command.echo.0_2_0' AND body->>'workflow_id'=:'workflow' AND body->>'attempt'='1';
 SQL
+    printf 'Worker restart repetition %s passed\n' "$iteration"
+    iteration=$((iteration + 1))
+done
 
 compose stop echo
 early=$(scenario create out-of-order)
@@ -83,15 +99,24 @@ compose restart nats
 compose start echo
 scenario completed "$early" out-of-order
 
-corrupt=$(scenario create await-corruption 50)
-scenario state "$corrupt" RUNNING
-compose stop orchestrator
-compose exec -T echo python -c 'from pathlib import Path; Path("/tmp/ump-release-artifact").touch()'
-artifact=$(scenario wait-artifact "$corrupt")
-compose run --no-deps --rm -T storage-probe python -m distributed.probes corrupt "$artifact"
-scenario corrupt-bytes "$artifact"
-compose start orchestrator
-scenario corrupt-rejected "$corrupt"
+iteration=1
+while [ "$iteration" -le "$repeats" ]; do
+    corrupt=$(scenario create await-corruption 50)
+    scenario state "$corrupt" RUNNING
+    compose stop --timeout 2 orchestrator
+    compose exec -T echo python -c '
+import sys
+from distributed.fault_worker import release_path
+release_path(sys.argv[1]).touch(exist_ok=False)
+' "$corrupt"
+    artifact=$(scenario wait-artifact "$corrupt")
+    compose run --no-deps --rm -T storage-probe python -m distributed.probes corrupt "$artifact"
+    scenario corrupt-bytes "$artifact"
+    compose up -d --no-deps --wait --wait-timeout 60 orchestrator
+    scenario corrupt-rejected "$corrupt"
+    printf 'Artifact corruption repetition %s passed\n' "$iteration"
+    iteration=$((iteration + 1))
+done
 
 compose up -d --force-recreate --no-deps --wait --wait-timeout 70 object-storage artifact-store
 scenario completed "$outbox" durable-outbox
