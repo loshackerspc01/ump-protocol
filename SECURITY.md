@@ -19,4 +19,12 @@ Treat Docker restrictions as defense in depth. Before enabling a real generation
 
 Evaluate gVisor for its userspace application kernel and verify syscall compatibility with the chosen SDK. Evaluate Kata or a dedicated microVM runtime when hardware-backed isolation and a separate guest kernel are required. Both need verification on the target host and an independent engine authority. A production policy can consume digest-bound Cosign attestations and independently versioned Trivy vulnerability evidence. [gVisor](https://gvisor.dev/docs/), [Kata Containers](https://katacontainers.io/), [Cosign verification](https://docs.sigstore.dev/cosign/verifying/verify/), [Trivy SBOM scanning](https://trivy.dev/docs/latest/target/sbom/).
 
+## Cognitive profile
+
+The gateway issues separately scoped fixture credentials for two owners. The core uses dedicated downstream credentials and a database role for its own schema. It has no Docker socket, Factory approval key or Registry registration credentials. A bounded PostgreSQL relay emits cognitive audit metadata. Incoming HTTP or model output cannot assert execution or approval state.
+
+Model input is limited to the text request. Retrieved documents, artifacts, memory and model outputs are treated as data. Independent code validates capability bindings, dataflow, permissions, budgets and results. Provisioning uses only the Phase 3 repository-owned statistics template. The optional local model uses an internal network. The optional external adapter alone has direct egress and accepts only calls for explicitly public request text. Keep external overlays disabled unless their data handling and egress are configured.
+
+This is a development profile with shared PostgreSQL and internal bearer-token HTTP. Its guarantees rely on trusted operators, Runtime, Registry and the artifact service. Use encrypted transport, workload identity, reviewed tenant isolation, storage encryption and audited retention controls for production. Refer to the [cognitive architecture and threat model](docs/architecture/ai-cognitive-integration.md).
+
 Report security issues through the [repository Security area](https://github.com/loshackerspc01/ump-protocol/security). Keep credentials and deployment details out of public reports.
