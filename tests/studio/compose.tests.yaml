@@ -1,0 +1,19 @@
+services:
+  studio-tests:
+    profiles: [studio-tests]
+    build:
+      context: ./studio
+      dockerfile: tests/Dockerfile
+    user: "999:999"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    cpus: 2
+    mem_limit: 1536m
+    shm_size: 256m
+    environment:
+      UMP_STUDIO_TEST_URL: http://studio-web:8080
+    networks: [studio-ui]
+    volumes:
+      - p6-test:/run/ump/studio-test:ro
+      - p3-operators:/run/ump/factory-operators:ro

@@ -22,4 +22,8 @@ The optional 0.5 profile compares versioned workflows with authoritative Runtime
 
 ## 6. UMP Studio
 
-Compose scoped Registry, Runtime, Factory, Artifact Store and Adaptive Runtime views with authorized event subscriptions. A future UI can inspect DAGs, lifecycle events, artifacts, policy decisions and verification evidence.
+The optional 0.6 reference brings Registry and owner-scoped topology, workflow, artifact, Factory, cognitive and adaptive evidence into a containerized workspace. Design verification uses the three reference frames. [Studio delivery report](docs/architecture/studio.md).
+
+## 7. Distributed Federation
+
+Extend Studio's local instance descriptor for authenticated remote discovery, cross-instance data transfer, trust policy and federated workflow views. Each connection requires explicit configuration and authorized identity.

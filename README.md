@@ -2,6 +2,10 @@
 
 UMP is an experimental interoperability protocol for discovering and composing services. The [0.1 draft](spec/UMP-0.1.md) defines the contracts. This repository also provides a container-native development reference.
 
+## Open UMP Studio
+
+Use the optional Studio Compose profile for system topology, a visual DAG editor, execution monitoring and Factory review. It includes a separate Figma-based demonstration. See the [Studio guide](docs/studio.md), [0.6 profile](spec/UMP-0.6.md) and [verification and screenshots](docs/architecture/studio.md).
+
 ## Benchmark an adaptive workflow
 
 The optional Adaptive Runtime profiles prior executions, compares a candidate on a holdout, and records operator promotion and rollback. Run `sh tests/adaptive/run.sh` in Docker. See the [configuration and API guide](docs/adaptive.md), [0.5 profile](spec/UMP-0.5.md) and [verification report](docs/architecture/adaptive-runtime.md).
