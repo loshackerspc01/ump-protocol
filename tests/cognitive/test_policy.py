@@ -46,6 +46,8 @@ class CognitivePolicy(unittest.TestCase):
             router.pick("external", "private", allow_fallback=True)
         with self.assertRaisesRegex(providers.ProviderError, "provider-unavailable"):
             router.pick("ollama", "private", allow_fallback=False)
+        with self.assertRaisesRegex(providers.ProviderError, "provider-operation-unsupported"):
+            router.pick("ollama", "private", allow_fallback=True, operation=providers.Operation.TOOLS)
 
     def test_invalid_provider_result_and_usage(self):
         for output in ('{"intent": "deploy"}', '{"intent":"clarify","permissions":["network"]}', '{"intent":'):

@@ -23,13 +23,17 @@ class Gateway(unittest.TestCase):
     def test_openapi_discovery_contract_and_budget(self):
         openapi = self.owner.call("/openapi.json")
         self.assertIn("/v1/cognitive/requests", openapi["paths"])
-        capabilities = {entry["capability"]: entry for entry in self.owner.capabilities()["capabilities"]}
+        inventory = self.owner.capabilities()
+        self.assertEqual(inventory["provider_capabilities"]["deterministic"]["operations"], ["structured"])
+        capabilities = {entry["capability"]: entry for entry in inventory["capabilities"]}
         self.assertTrue(capabilities["sample.extractor"]["available"])
         self.assertEqual(self.owner.contract("sample-text")["$id"], capabilities["sample.extractor"]["input_schema"])
         request_id = self.owner.submit(request())["request_id"]
         self.assertEqual(self.owner.budget(request_id)["budget"], BUDGET)
         final, _ = result(request_id)
         self.assertEqual(self.owner.artifacts(request_id)["artifacts"], final["response"]["artifacts"])
+        metrics = self.owner.call("/cognitive/metrics")["states"]
+        self.assertTrue(any(item["state"] == "COMPLETED" and item["workflows"] > 0 for item in metrics))
 
     def test_clarification_and_resume(self):
         initial = request(user_input="Hazlo mejor")

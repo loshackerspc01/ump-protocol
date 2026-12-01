@@ -8,7 +8,7 @@ from threading import Event, Thread
 from time import monotonic
 
 from fastapi import Depends, Header, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
 from services.common import api, read_document, secret
 from services.contracts import ContractError, SCHEMAS, check
@@ -53,8 +53,6 @@ app = api("UMP Cognitive Gateway", lifespan=lifespan)
 
 @app.exception_handler(ClientError)
 async def upstream_error(request, exc):
-    from fastapi.responses import JSONResponse
-
     status = exc.status if exc.status in {404, 409, 422, 429} else 503
     return JSONResponse({"detail": "Scoped upstream operation unavailable"}, status_code=status)
 
@@ -234,10 +232,28 @@ def contract(name: str, principal=Depends(owner)):
 @app.get("/v1/cognitive/capabilities")
 def capabilities(principal=Depends(owner)):
     client = engine.ump_client(principal)
-    return {"providers": sorted(configured_router().providers),
+    models = configured_router().providers
+    return {"providers": sorted(models),
+            "provider_capabilities": {name: {"operations": sorted(provider.operations), "locality": provider.locality,
+                                             "context_tokens": provider.context_tokens}
+                                      for name, provider in sorted(models.items())},
             "capabilities": [{"capability": name, "input_schema": item["input_schema"], "output_schema": item["output_schema"],
                               "available": client.capability(name) is not None}
                              for name, item in sorted(planning.CATALOGUE.items())]}
+
+
+@app.get("/v1/cognitive/metrics")
+def metrics(principal=Depends(owner)):
+    with store.open_db() as db:
+        rows = db.execute("""
+            SELECT state, count(*) AS requests,
+                   sum((meter->>'model_calls')::int) AS model_calls,
+                   sum((meter->>'rag_queries')::int) AS rag_queries,
+                   sum((meter->>'workflows')::int) AS workflows,
+                   sum((meter->>'replans')::int) AS replans
+            FROM cognitive.requests WHERE owner=%s GROUP BY state ORDER BY state
+        """, (principal,)).fetchall()
+        return {"states": rows}
 
 
 @app.post("/v1/knowledge/documents", status_code=201)

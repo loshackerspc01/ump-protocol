@@ -8,7 +8,7 @@ services:
       - p4-external:/run/ump/external:ro
 
   external-model:
-    profiles: [cognitive]
+    profiles: [cognitive, external-ai]
     build:
       context: .
       dockerfile: infrastructure/docker/distributed.Dockerfile

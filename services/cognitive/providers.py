@@ -1,6 +1,8 @@
 """Bounded intent inference. Providers never receive document or memory content."""
 
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
+from enum import StrEnum
 import json
 import os
 import re
@@ -36,13 +38,42 @@ class Inference:
     elapsed_ms: int
 
 
+class Operation(StrEnum):
+    STRUCTURED = "structured"
+    TEXT = "text"
+    TOOLS = "tools"
+    EMBEDDINGS = "embeddings"
+    STREAMING = "streaming"
+    CANCELLATION = "cancellation"
+
+
 class AIProvider(Protocol):
     name: str
     locality: str
-    operations: frozenset[str]
+    operations: frozenset[Operation]
     context_tokens: int
 
     def interpret(self, text: str, *, input_limit: int, output_limit: int) -> Inference: ...
+
+
+class TextProvider(AIProvider, Protocol):
+    def generate(self, text: str, *, input_limit: int, output_limit: int) -> Inference: ...
+
+
+class ToolProvider(AIProvider, Protocol):
+    def propose_tool(self, text: str, tools: Sequence[dict], *, input_limit: int, output_limit: int) -> Inference: ...
+
+
+class EmbeddingProvider(AIProvider, Protocol):
+    def embed(self, text: str, *, input_limit: int) -> Inference: ...
+
+
+class StreamingProvider(AIProvider, Protocol):
+    def stream(self, text: str, *, input_limit: int, output_limit: int) -> Iterator[Inference]: ...
+
+
+class CancellableProvider(AIProvider, Protocol):
+    def cancel(self, inference_id: str) -> bool: ...
 
 
 def intent_for(text):
@@ -52,7 +83,7 @@ def intent_for(text):
 class Deterministic:
     name = "deterministic"
     locality = "local"
-    operations = frozenset({"structured"})
+    operations = frozenset({Operation.STRUCTURED})
     context_tokens = 2048
 
     def interpret(self, text, *, input_limit, output_limit):
@@ -73,7 +104,7 @@ def parse(raw, name, model, version, counts, started, input_limit, output_limit)
 class Ollama:
     name = "ollama"
     locality = "local"
-    operations = frozenset({"structured"})
+    operations = frozenset({Operation.STRUCTURED})
     context_tokens = 2048
 
     def __init__(self, model, digest):
@@ -102,7 +133,7 @@ class Ollama:
 class ExternalGateway:
     name = "external"
     locality = "remote"
-    operations = frozenset({"structured"})
+    operations = frozenset({Operation.STRUCTURED})
     context_tokens = 2048
 
     def __init__(self, token):
@@ -125,17 +156,18 @@ class Router:
     def __init__(self, providers):
         self.providers = {provider.name: provider for provider in providers}
 
-    def pick(self, requested, privacy, *, allow_fallback):
+    def pick(self, requested, privacy, *, allow_fallback, operation=Operation.STRUCTURED):
         provider = self.providers.get(requested)
         if requested == "external" and privacy != "public":
             raise ProviderError("provider-privacy")
         if provider is None:
             if allow_fallback and requested == "ollama":
-                return self.providers["deterministic"]
-            raise ProviderError("provider-unavailable")
+                provider = self.providers["deterministic"]
+            else:
+                raise ProviderError("provider-unavailable")
         if provider.locality == "remote" and privacy != "public":
             raise ProviderError("provider-privacy")
-        if "structured" not in provider.operations:
+        if operation not in provider.operations:
             raise ProviderError("provider-operation-unsupported")
         return provider
 
