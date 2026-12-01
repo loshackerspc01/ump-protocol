@@ -72,20 +72,20 @@ CREATE VIEW studio.artifacts AS
 
 CREATE INDEX studio_outbox_workflow ON distributed.outbox ((body->>'workflow_id'),sequence)
     WHERE subject LIKE 'ump.event.%';
-CREATE INDEX studio_outbox_request ON distributed.outbox ((body->>'request_id'),sequence)
+CREATE INDEX studio_outbox_request ON distributed.outbox ((coalesce(body->>'capability_request_id',body->>'request_id')),sequence)
     WHERE subject LIKE 'ump.event.%';
 
 -- The view carries operational metadata only. Runtime/Factory ownership is authoritative.
 CREATE VIEW studio.events AS
     SELECT o.sequence,o.message_id,w.owner,o.body->>'message_type' AS type,o.body->>'source_service' AS source,
            o.body->>'task_id' AS task_id,w.id AS workflow_id,
-           o.body->>'request_id' AS request_id,w.correlation_id::text AS correlation_id,o.created_at AS at
+           coalesce(o.body->>'capability_request_id',o.body->>'request_id') AS request_id,w.correlation_id::text AS correlation_id,o.created_at AS at
     FROM distributed.outbox o JOIN distributed.workflows w ON o.body->>'workflow_id'=w.id::text
     WHERE o.subject LIKE 'ump.event.%' AND o.created_at>now()-interval '2 days'
     UNION ALL
     SELECT o.sequence,o.message_id,f.owner,o.body->>'message_type',o.body->>'source_service',
            o.body->>'task_id',f.workflow_id,f.id::text,o.body->>'correlation_id',o.created_at
-    FROM distributed.outbox o JOIN studio.factory_requests f ON o.body->>'request_id'=f.id::text
+    FROM distributed.outbox o JOIN studio.factory_requests f ON coalesce(o.body->>'capability_request_id',o.body->>'request_id')=f.id::text
     WHERE o.subject LIKE 'ump.event.%' AND o.body->>'workflow_id' IS NULL AND o.created_at>now()-interval '2 days';
 
 GRANT USAGE ON SCHEMA studio TO ump_studio;

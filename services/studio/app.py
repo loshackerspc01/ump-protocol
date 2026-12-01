@@ -2,6 +2,7 @@
 
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
+import http.client
 import json
 import os
 import re
@@ -27,6 +28,12 @@ ADAPTIVE = os.environ.get("UMP_STUDIO_ADAPTIVE") == "1"
 LIMIT = Query(25, ge=1, le=60)
 OFFSET = Query(0, ge=0, le=1000)
 CURSOR = Query(0, ge=0, lt=2**63)
+
+@app.middleware("http")
+async def cache_policy(request, call_next):
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @app.exception_handler(ClientError)
@@ -276,8 +283,41 @@ def factory_request(request_id: UUID, actor=Depends(auth.current)):
 @app.get(ROOT + "/factory/requests/{request_id}/sbom")
 def sbom(request_id: UUID, actor=Depends(auth.current)):
     capability(FACTORY)
-    return upstream("factory", f"/requests/{request_id}/sbom", auth.upstream_tokens(actor.owner)["runtime"],
-                    maximum=1_048_576)
+    connection = http.client.HTTPConnection("factory", 8080, timeout=10)
+    try:
+        connection.request("GET", f"/requests/{request_id}/sbom", headers={
+            "Authorization": "Bearer " + auth.upstream_tokens(actor.owner)["runtime"], "Accept": "application/json",
+        })
+        response = connection.getresponse()
+        if response.status != 200:
+            raise ClientError(response.status)
+        length = response.getheader("Content-Length", "")
+        if (not length.isdigit() or not 0 < int(length) <= 32 * 1024 * 1024
+                or response.getheader("Content-Type", "").split(";")[0] != "application/json"):
+            raise HTTPException(502, "Factory inventory exceeds the supported download envelope")
+    except (OSError, http.client.HTTPException) as exc:
+        connection.close()
+        raise ClientError(503) from exc
+    except (ClientError, HTTPException):
+        connection.close()
+        raise
+
+    def chunks():
+        try:
+            left = int(length)
+            while left:
+                part = response.read(min(left, 65536))
+                if not part:
+                    break
+                left -= len(part)
+                yield part
+        finally:
+            connection.close()
+
+    return StreamingResponse(chunks(), media_type="application/json", headers={
+        "Content-Length": length,
+        "Content-Disposition": f'attachment; filename="ump-sbom-{request_id}.json"',
+    })
 
 
 @app.post(ROOT + "/factory/requests/{request_id}/decision")
