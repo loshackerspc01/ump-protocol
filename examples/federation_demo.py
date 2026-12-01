@@ -8,6 +8,7 @@ from time import monotonic, sleep
 from examples import cognitive_demo as cognitive
 from examples.distributed_demo import expect
 from services.cognitive.planning import NORMALIZER
+from services.cognitive.store import BUDGET
 from services.common import secret
 from services.distributed.auth import call
 from services.federation import model
@@ -86,9 +87,13 @@ def sandbox():
     denied(lambda: FederationClient("invalid").snapshot(), 401)
 
 
+def federated_request(**fields):
+    return cognitive.request(analysis_depth="federated", privacy="public",
+                             federation_classification=model.CLASSIFICATION, **fields)
+
+
 def submit():
-    response = cognitive.client().submit(cognitive.request(analysis_depth="federated", privacy="public", federation_classification=model.CLASSIFICATION))
-    print(response["request_id"])
+    print(cognitive.client().submit(federated_request())["request_id"])
 
 
 def workflow(request_id):
@@ -97,7 +102,9 @@ def workflow(request_id):
     return plan["workflow"]["workflow_id"] if plan else None
 
 
-def partition(request_id):
+def partition():
+    request_id = cognitive.client().submit(federated_request(resource_budget=BUDGET | {"replans": 0, "workflows": 1}))["request_id"]
+
     def independent():
         identity = workflow(request_id)
         if identity:
@@ -108,10 +115,13 @@ def partition(request_id):
         return None
 
     rows = until(independent, "C did not finish independently during partition")
-    print({"independent": rows["ump-c"]["state"], "disconnected_attempts": rows["ump-b"]["tries"]})
+    exact_workflow = rows["ump-b"]["workflow_id"]
+    print({"independent": rows["ump-c"]["state"], "disconnected_attempts": rows["ump-b"]["tries"],
+           "workflow": exact_workflow}, file=sys.stderr)
+    print(f"{request_id}:{exact_workflow}")
 
 
-def verify(request_id, topology, recovered=None):
+def verify(request_id, topology, original_workflow=None):
     data, _ = cognitive.result(request_id)
     identity = workflow(request_id)
     rows = reader().executions(identity, "tenant-a.client")["items"]
@@ -123,8 +133,9 @@ def verify(request_id, topology, recovered=None):
                and row["result_reference"]["destination_instance_id"] == "ump-a"
                and row["result_reference"]["source_instance_id"] == row["peer_id"]
                and row["source_reference"]["classification"] == model.CLASSIFICATION and row["remote_events"] >= 3 for row in rows), rows
-    if recovered:
-        assert any(row["reconciled"] and row["tries"] for row in rows), rows
+    if original_workflow:
+        assert identity == original_workflow, (identity, original_workflow)
+        assert any(row["peer_id"] == "ump-b" and row["reconciled"] and row["tries"] for row in rows), rows
     print({"workflow": identity, "correlation": data["correlation_id"], "workflow_seconds": round(duration(data), 3),
            "branch_seconds": {row["task_id"]: round(duration(row), 3) for row in rows},
            "retries": {row["task_id"]: row["tries"] for row in rows},
@@ -134,8 +145,7 @@ def verify(request_id, topology, recovered=None):
 
 
 def throughput():
-    payloads = [cognitive.request(analysis_depth="federated", privacy="public",
-                                  federation_classification=model.CLASSIFICATION) for _ in range(3)]
+    payloads = [federated_request() for _ in range(3)]
 
     def execute(payload):
         client = cognitive.client()

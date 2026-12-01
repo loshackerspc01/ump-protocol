@@ -86,12 +86,14 @@ for lane in $(printf '%s' "$instances" | fold -w1); do
     docker stats --no-stream --format '{{.Name}} cpu={{.CPUPerc}} memory={{.MemUsage}}' "$container"
 done
 if [ "$topology" = three ]; then
-    compose b stop federation-edge
-    interrupted=$(tools a submit)
-    tools a partition "$interrupted"
-    compose a restart federation-peer
-    compose b start federation-edge
-    tools a verify "$interrupted" "$topology" recovered
+    receiver=$(compose b ps --status running -q federation-edge)
+    coordinator=$(compose a ps --status running -q federation-peer)
+    test -n "$receiver" && test -n "$coordinator"
+    docker container stop --time=1 "$receiver" >/dev/null
+    interrupted=$(tools a partition)
+    docker container restart --time=1 "$coordinator" >/dev/null
+    docker container start "$receiver" >/dev/null
+    tools a verify "${interrupted%:*}" "$topology" "${interrupted#*:}"
     tools a throughput
 fi
 
