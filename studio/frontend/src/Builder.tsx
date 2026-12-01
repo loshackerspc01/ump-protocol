@@ -28,9 +28,23 @@ function blank(): Draft {
 }
 
 function taskGraph(tasks: Task[], layout: Draft['layout'], execution?: Execution | null): GraphModel {
+  const depth = new Map<string, number>()
+  for (let pass = 0; pass < tasks.length; pass++) {
+    const ready = tasks.filter(task => !depth.has(task.task_id) &&
+      Object.values(task.dependencies ?? {}).every(parent => depth.has(parent)))
+    if (!ready.length) break
+    ready.forEach(task => depth.set(task.task_id,
+      Math.max(0, ...Object.values(task.dependencies ?? {}).map(parent => 1 + depth.get(parent)!))))
+  }
+  const byLevel = new Map<number, string[]>()
+  for (const [id, level] of depth) byLevel.set(level, [...(byLevel.get(level) ?? []), id])
+  const fallback = new Map<string, Point>()
+  for (const [level, ids] of byLevel) ids.forEach((id, index) => {
+    fallback.set(id, {x: 297 + (index - (ids.length - 1) / 2) * 200, y: 19 + level * 93})
+  })
   return {
     nodes: tasks.map(task => ({id: task.task_id, title: titles[task.task_id] ?? task.task_id, caption: task.capability,
-      position: layout[task.task_id], status: execution?.tasks[task.task_id]?.state.replaceAll('_', ' ')})),
+      position: Object.hasOwn(layout, task.task_id) ? layout[task.task_id] : fallback.get(task.task_id), status: execution?.tasks[task.task_id]?.state.replaceAll('_', ' ')})),
     edges: tasks.flatMap(task => Object.entries(task.dependencies ?? {}).map(([slot, source]) => ({source, target: task.task_id, slot}))),
   }
 }
@@ -121,7 +135,7 @@ function RunMonitor({id, session}: {id: string; session: Session}) {
   const [error, setError] = useState('')
   const [selected, select] = useState('')
   useEffect(() => {setArtifact(null); select('')}, [id])
-  const graph = useMemo(() => taskGraph(record?.definition_tasks ?? [], starterLayout, record), [record])
+  const graph = useMemo(() => taskGraph(record?.definition_tasks ?? [], record?.layout ?? {}, record), [record])
   return <>
     <div className="workspace">
       <section className="panel graph-panel"><h2>Execution DAG</h2>

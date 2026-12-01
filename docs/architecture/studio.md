@@ -9,7 +9,7 @@ The Studio branch started at Adaptive Runtime commit `4322535`. The baseline aud
 | 0.1 | 16 unit and 4 integration tests passed, including persistence |
 | 0.2 | 4 workflow tests passed, plus restart and broker and artifact checks |
 | 0.3 | 6 tests and the independent trusted-template build, approval and deployment cycle passed |
-| 0.4 | 16 cognitive tests plus the signed-off Factory, restart, reuse and replanning scenarios passed |
+| 0.4 | 16 cognitive tests plus the signed-off Factory, restart, reuse and replanning scenarios passed. The real Ollama check also completed without fallback |
 | 0.5 | 5 tests plus controlled experiment, authorized promotion, verified reuse and rollback passed |
 
 These profiles retain their own contracts and controls. Studio uses the existing Factory template and sends decisions to the independent Policy Engine.
@@ -87,6 +87,12 @@ The [mobile capture](../images/studio/mobile.png) shows the 390 px layout. The c
 
 ## Browser benchmark and dependency audit
 
-A local 1440 × 960 Playwright run measured navigation through visible graph and PNG capture at 505 ms for Overview with five nodes, 425 ms for Workflow Builder with four nodes, and 418 ms for Factory. These are individual development samples that include browser test and capture time. Larger graph performance, long-running event throughput, and production latency budgets require separate measurements.
+Local 1440 × 960 Playwright runs measured navigation through visible graph and PNG capture at 488–574 ms for Overview with five nodes, 425–469 ms for Workflow Builder with four nodes, and 418–452 ms for Factory. These development samples include browser test and capture time. Larger graph performance, long-running event throughput, and production latency budgets require separate measurements.
 
 The npm registry audit reported zero known advisories across the locked frontend runtime dependency graph in the audit run. The independent Factory validation includes its CycloneDX inventory and isolates candidate execution. General OCI image and native dependency CVE scanning remain pending.
+
+## Integrated Compose results
+
+Two Studio unit tests and six Chromium scenarios passed in the local full stack. The operational suite checked rejected sign-in, owner isolation, CSRF, official DAG and cycle validation, import and export, durable revisions, authorized event replay, artifact integrity and consent-limited navigation. The demo expected zero operational API requests. The accessibility check used the mobile Overview, keyboard focus and reduced motion.
+
+A second workflow reached a real pending `factory.statistics` dependency. Factory independently built the trusted OCI template and exposed its validation and CycloneDX inventory. Studio denied the developer's approval call and an approver's stale digest. The separate operator credential authorized the exact validated image through Factory Policy. After deployment, PostgreSQL confirmed that the original workflow had completed while both Studio services were stopped. After restart, Chromium inspected the verified report and confirmed that Registry exposed `stats-v1`. The execution graph reuses the saved draft layout, and the SQL test verifies that the completed workflow stays linked to that revision. [Policy approval](../images/studio/operational-approval.png), [resumed execution](../images/studio/operational-execution.png).

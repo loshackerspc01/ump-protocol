@@ -47,7 +47,7 @@ export type Reference = {
   checksum_sha256: string; output_schema: string; size_bytes: number; expires_at: string;
 }
 export type Execution = {
-  workflow_id: string; status: string; correlation_id: string; definition_tasks: Task[]
+  workflow_id: string; status: string; correlation_id: string; definition_tasks: Task[]; layout: Draft['layout']
   tasks: Record<string, {state: string; attempt: number; artifact: Reference | null; error: {code: string} | null}>
 }
 export type Page<T> = { items: T[]; next_offset: number | null }

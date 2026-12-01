@@ -68,7 +68,8 @@ export function ResourceMonitor({metrics}: {metrics?: {active_workflows?: number
   return <section className="panel resource-monitor"><h2>Runtime metrics</h2>
     {metrics ? <Details items={[
       ['Active workflows', metrics.active_workflows ?? 'Unavailable'],
-      ['Mean workflow time', typeof metrics.mean_workflow_seconds === 'number' ? metrics.mean_workflow_seconds.toFixed(3) + ' s' : 'Unavailable'],
+      ['Mean workflow time', typeof metrics.mean_workflow_seconds === 'number' && metrics.mean_workflow_seconds > 0
+        ? metrics.mean_workflow_seconds.toFixed(3) + ' s' : 'No measured durations'],
       ['CPU and memory', 'Unavailable from Runtime'],
     ]}/> : <p className="muted">Runtime metrics are unavailable.</p>}
   </section>

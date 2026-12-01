@@ -182,7 +182,13 @@ def workflow(workflow_id: UUID, actor=Depends(auth.current)):
         tasks = connection.execute("""
             SELECT task_id,specification FROM studio.workflow_tasks WHERE owner=%s AND workflow_id=%s ORDER BY task_id
         """, (actor.owner, workflow_id)).fetchall()
-    return record | {"definition_tasks": [item["specification"] for item in tasks]}
+        revision = connection.execute("""
+            SELECT r.layout FROM studio.submissions s JOIN studio.drafts d ON d.id=s.draft_id
+            JOIN studio.revisions r ON r.draft_id=s.draft_id AND r.revision=s.revision
+            WHERE s.id=%s AND d.owner=%s
+        """, (workflow_id, actor.owner)).fetchone()
+    return record | {"definition_tasks": [item["specification"] for item in tasks],
+                     "layout": revision["layout"] if revision else {}}
 
 
 @app.post(ROOT + "/workflows/{workflow_id}/cancel")
