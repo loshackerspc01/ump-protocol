@@ -40,3 +40,9 @@ The browser connects to a same-origin gateway. Developer, viewer and approver fi
 The development listener is loopback HTTP. Deployments outside that setting require reviewed TLS termination, identity federation, external audit, retention and tenant isolation. The [Studio threat model](docs/architecture/studio.md) records verified controls and pending work.
 
 Report security issues through the [repository Security area](https://github.com/loshackerspc01/ump-protocol/security). Keep credentials and deployment details out of public reports.
+
+## Distributed Federation
+
+The optional 0.7 profile is explicit and non-transitive. Separate TLS leaf pins are bound to a configured peer ID, trust domain and region. Nginx verifies client certificates before proxying over a private per-instance socket. The local control plane authenticates distinct read, proxy and operator credentials. Protect the configured DNS, signing keys, database and container host as independent trust boundaries.
+
+The reference transfers only attested public synthetic artifacts within exact grants. An approved operator may revoke peer pins; credential expiration and revocation are enforced at request time. The gateway retains metadata after stripping temporary body bytes. Each authority owns retention of its durable local artifacts. See the [threat model and validation scope](docs/architecture/distributed-federation.md).

@@ -45,3 +45,16 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Verify Studio in Chromium with real UMP services
         run: sh tests/studio/run.sh
+  federation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      matrix:
+        topology: [two, three]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Verify independent Compose instances over mutual TLS
+        env:
+          UMP_FED_SKIP_BROWSER: ${{ matrix.topology == 'two' && '1' || '0' }}
+        run: sh tests/federation/run.sh "${{ matrix.topology }}"

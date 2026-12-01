@@ -47,3 +47,7 @@ UMP_STUDIO_REPORT_DIR=/tmp/ump-studio-proof sh tests/studio/run.sh
 ```
 
 The runner builds the frontend and Playwright image, creates a disposable Compose project, registers fixture workers, checks the demo and operational flows, and uses only the trusted Factory template. The browser never accesses Docker. Screenshot, design reference and verification notes are in the [delivery report](architecture/studio.md).
+
+## Federation
+
+Apply the optional federation and Studio overlays for `/operate/federation`. The console reads the local instance's observed direct peers, their authorized capability catalog and peer events. Inspect an owned workflow to follow exact remote workflow identities, grant-backed source and result references, SHA-256 verification and reconciliation. The Builder accepts registered remote proxies with an explicit synthetic-data classification. Trust changes require the separate federation operator credential. [Federation operator guide](federation.md).

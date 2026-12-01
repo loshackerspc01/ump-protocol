@@ -94,6 +94,9 @@ class Worker:
             raise ContractError("Command fields disagree with authorized grant")
         return grant["artifact"]
 
+    def execute(self, command, dependencies):
+        return self.handler(command["payload"], dependencies, command["attempt"])
+
     async def process(self, command):
         started = monotonic()
         try:
@@ -106,7 +109,7 @@ class Worker:
             dependencies = await asyncio.to_thread(receive_inputs, command, self.manifest)
             await self.emit(command, "task.progress", payload={"stage": "inputs-validated"})
             try:
-                result = await asyncio.to_thread(self.handler, command["payload"], dependencies, command["attempt"])
+                result = await asyncio.to_thread(self.execute, command, dependencies)
             except Retryable:
                 raise
             except Exception:

@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import type { FormEvent } from 'react'
 import Graph from './Graph'
+import {RemoteExecutions} from './Federation'
 import {readable, request, useEvents, useResource} from './api'
 import {ActionButton, Details, EventTimeline, PageHeader, PanelMessage, ServiceInspector, StatusIndicator} from './components'
 import {workflowGraph} from './design'
@@ -90,6 +91,7 @@ function TaskEditor({task, other, manifest, apply, remove}: {
     <label>Task identifier<input value={id} required onChange={e => setId(e.target.value)}/></label>
     <label>Capability ID<input value={capability} required onChange={e => setCapability(e.target.value)}/></label>
     {task.target_service && <p className="muted">Pinned to {task.target_service} / {task.service_version}</p>}
+    {capability.startsWith('remote.') && <p className="muted">Set the classification to public-synthetic only for source text approved for cross-instance transfer.</p>}
     <label>Parameters (JSON)<textarea rows={4} value={payload} onChange={e => setPayload(e.target.value)}/></label>
     <div className="form-columns">
       <label>Timeout (seconds)<input type="number" min={1} max={60} value={timeout} required onChange={e => setTimeout(+e.target.value)}/></label>
@@ -157,6 +159,8 @@ function RunMonitor({id, session}: {id: string; session: Session}) {
       </ServiceInspector>
     </div>
     {artifact && <ArtifactPreview reference={artifact} close={() => setArtifact(null)}/>}
+    {session.features.federation && record?.definition_tasks.some(task => task.capability.startsWith('remote.')) &&
+      <RemoteExecutions workflow={id} revision={(events.records[0]?.sequence ?? 0) + refresh}/>}
     <EventTimeline records={events.records} state={events.connection} title="Execution events" details/>
   </>
 }
@@ -251,7 +255,7 @@ function OperationalBuilder({session}: {session: Session}) {
     if (!service) return
     const id = service.service_id + '-' + uuid().slice(0, 5)
     const task = {task_id: id, capability: service.capability, dependencies: {}, payload: {},
-      timeout_seconds: 20, max_attempts: 1, target_service: service.service_id, service_version: service.version}
+      timeout_seconds: service.capability.startsWith('remote.') ? 45 : 20, max_attempts: 1, target_service: service.service_id, service_version: service.version}
     change({...draft, definition: {...draft.definition, tasks: [...draft.definition.tasks, task]}}); select(id)
   }
 

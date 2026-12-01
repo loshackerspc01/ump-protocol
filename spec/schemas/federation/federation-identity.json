@@ -46,6 +46,9 @@
       "enum": [
         "ACTIVE"
       ]
+    },
+    "region": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
     }
   },
   "required": [
@@ -57,7 +60,8 @@
     "environment_id",
     "identity_expiration",
     "supported_features",
-    "status"
+    "status",
+    "region"
   ],
   "additionalProperties": false
 }

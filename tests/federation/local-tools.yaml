@@ -1,0 +1,5 @@
+services:
+  tools:
+    volumes:
+      - p7-admin:/run/ump/federation-admin:ro
+      - p7-read:/run/ump/federation-read:ro

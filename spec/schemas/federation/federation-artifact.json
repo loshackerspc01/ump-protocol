@@ -40,6 +40,10 @@
     },
     "data": {
       "type": "object"
+    },
+    "reference": {
+      "type": "string",
+      "pattern": "^ump-artifact://[a-z][a-z0-9-]{0,47}/[a-f0-9-]{36}$"
     }
   },
   "required": [
@@ -52,7 +56,8 @@
     "checksum_sha256",
     "classification",
     "schema_uri",
-    "data"
+    "data",
+    "reference"
   ],
   "additionalProperties": false
 }
