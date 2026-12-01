@@ -100,4 +100,30 @@ Adaptive Runtime continues to govern local changes. The reference does not add a
 
 ## Test evidence
 
-Use the [container harness](../../tests/federation/run.sh) to reproduce the local test matrix and export Chromium screenshots.
+The local lab uses separate Compose projects on one Docker Engine. Both Compose scenarios exited with status 0 at implementation revision `615b57e`. The two-instance run composed both approved services on B. The three-instance run discovered classifier on B and analyzer on C. B could not execute or retrieve results on C with its valid development-CA certificate. A retained access to C throughout the partition.
+
+The three-instance run stopped B's HTTPS edge after a successful workflow. C completed while B was queued. After restarting A's federation gateway and restoring B's edge, A completed original workflow `a0010791-3220-551a-b5f8-6a6e7da73198` with three classifier retries and the same C result. The test permits one root workflow and verifies the original identity, terminal remote workflow IDs, mTLS-bound scope, canonical checksums, and the persisted event checkpoint.
+
+Five contract checks and nine runtime boundary denials passed. The mTLS probe exercised a wrong server pin, forged proxy headers with no client cert, replay and expired handshakes, private classification, excess delegation, wrong origin, altered checksum and conflicting idempotency key. Repeating a valid request returned the same child workflow ID. Cancelling a separate accepted request denied result access. Pin rotation rejected the old binding and revocation removed B's capabilities. Cross-owner reads returned 404.
+
+### Single-engine benchmark samples
+
+| Scenario | End-to-end | Verified application bytes | Remote retries |
+| --- | ---: | ---: | ---: |
+| Local comparison in the two-instance suite | 3.170 s | 0 | 0 |
+| Two instances | 4.510 s | 267 | 0 |
+| Local comparison in the three-instance suite | 3.159 s | 0 | 0 |
+| Three instances | 4.643 s | 267 | 0 |
+| Three instances with B interrupted and A's gateway restarted | 9.704 s | 267 | 3 |
+
+End-to-end time uses Cognitive Core request creation and terminal timestamps. The local comparison uses the standard local DAG. Federation adds normalization and the remote delegation path, so the difference is an application-level comparison. In this fixture the local path took less time. Federating is useful when the authorized capability or compute is available only in another domain.
+
+The two-instance sample measured 12.06 ms for TLS plus authenticated protocol negotiation, 18.37 ms for an authenticated catalog request, and 1.661 s and 1.654 s for the remote branches. The three-instance sample measured 14.50 ms for TLS plus authenticated protocol negotiation and 23.58 ms for an authenticated catalog request. The two remote branches took 1.602 s and 1.601 s without an outage. A batch of three concurrent workflows completed in 9.434 s, approximately 0.318 workflows/s. Individual durations were 4.530 s, 9.334 s and 6.755 s.
+
+The three gateway processes sampled 4.39%, 0.85% and 3.17% CPU, and 50.98, 50.29 and 50.13 MiB of memory respectively. In the two-instance run the processes sampled 2.07% and 0.61% CPU and 50.21 and 50.46 MiB. These are point samples from `docker stats`. Byte counts cover canonical inputs and outputs, excluding TLS and protocol overhead. The workload used deterministic local services and no metered inference. The harness has no pricing model for operator time, infrastructure or CI minutes.
+
+Use the [container harness](../../tests/federation/run.sh) to reproduce the local test matrix and export Chromium screenshots. Independent hosts, physical residence, production resource accounting, the optional OTLP collector overlay and production-scale load remain unverified.
+
+### Browser verification
+
+Containerized Chromium passed the end-to-end case in 4.2 seconds at implementation revision `615b57e`. The test used the real Studio sign-in, peer catalog and authorized event feed. It opened a completed result with its SHA-256 and separately confirmed a 404 for the same workflow when signed in as the other owner. The desktop assertions confirmed the 224 px sidebar, 24 px main inset and 400 px canvas from the official reference. At 390 px width there was no horizontal page overflow and axe returned zero violations for the tested WCAG A/AA tags. [Desktop capture](../images/federation/desktop.png), [mobile capture](../images/federation/mobile.png).
