@@ -52,6 +52,74 @@
         "number",
         "null"
       ]
+    },
+    "image_digest": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "environment": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "cohort": {
+      "enum": [
+        "observation",
+        "holdout",
+        "live"
+      ]
+    },
+    "queue_median_ms": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "failure_rate": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "retries": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "cost": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "observation_window": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+      }
     }
   },
   "required": [
@@ -63,7 +131,17 @@
     "success_rate",
     "mean_ms",
     "median_ms",
-    "p95_ms"
+    "p95_ms",
+    "image_digest",
+    "environment",
+    "cohort",
+    "queue_median_ms",
+    "failure_rate",
+    "retries",
+    "resources",
+    "cost",
+    "observation_window",
+    "evidence"
   ],
   "additionalProperties": false
 }

@@ -33,6 +33,7 @@ CREATE TABLE adaptive.runs (
     position integer NOT NULL DEFAULT 0,
     definition jsonb,
     source_workflow_id uuid,
+    requested_cache boolean NOT NULL DEFAULT false,
     outcome text NOT NULL DEFAULT 'QUEUED' CHECK (outcome IN ('QUEUED','SUBMITTED','COMPLETED','FAILED','CANCELLED')),
     next_tick timestamptz NOT NULL DEFAULT now(),
     expires_at timestamptz NOT NULL DEFAULT now() + interval '7 days',
@@ -75,11 +76,15 @@ CREATE TABLE adaptive.audit (
     message_id uuid NOT NULL UNIQUE,
     event text NOT NULL,
     subject_id uuid NOT NULL,
-    created_at timestamptz NOT NULL DEFAULT now()
+    created_at timestamptz NOT NULL DEFAULT now(),
+    UNIQUE(owner,event,subject_id)
 );
 CREATE INDEX adaptive_audit_scope ON adaptive.audit (owner, sequence);
 
 -- Authority is derived from committed rows, never from the wake-up transport message.
+CREATE INDEX adaptive_runtime_started ON distributed.outbox ((body->>'execution_id'))
+    WHERE subject='ump.event.task.started';
+
 CREATE VIEW adaptive.telemetry AS
 SELECT r.id AS workflow_id, w.correlation_id, w.trace_context->>'traceparent' AS traceparent, w.status,
        w.created_at, w.finished_at,
@@ -89,14 +94,19 @@ SELECT r.id AS workflow_id, w.correlation_id, w.trace_context->>'traceparent' AS
             'service_version', t.binding->>'service_version', 'image_digest', t.binding->>'image_digest',
             'execution_id', a.id, 'attempt_id', a.id, 'attempt', a.number, 'status', coalesce(a.status,t.state),
             'error_code', CASE WHEN a.number IS NULL OR a.number=t.attempt THEN t.error->>'code' END,
-            'started_at', a.started_at, 'finished_at', a.finished_at,
-            'queue_ms', round(extract(epoch FROM (a.started_at-o.created_at))*1000)::integer,
-            'execution_ms', round(extract(epoch FROM (a.finished_at-a.started_at))*1000)::integer,
+            'started_at', accepted.created_at, 'finished_at', a.finished_at,
+            'queue_ms', round(extract(epoch FROM (accepted.created_at-o.created_at))*1000)::integer,
+            'execution_ms', round(extract(epoch FROM (a.finished_at-accepted.created_at))*1000)::integer,
             'rerouted', false,
             'artifact', CASE WHEN a.id=t.execution_id THEN t.artifact END
         ) ORDER BY t.id,a.number)
         FROM distributed.tasks t LEFT JOIN distributed.attempts a ON a.workflow_id=t.workflow_id AND a.task_id=t.id
         LEFT JOIN distributed.outbox o ON o.message_id=a.command_id
+        LEFT JOIN LATERAL (
+            SELECT started.created_at FROM distributed.outbox started
+            WHERE started.subject='ump.event.task.started' AND started.body->>'execution_id'=a.id::text
+            ORDER BY started.created_at LIMIT 1
+        ) accepted ON true
         WHERE t.workflow_id=r.id), '[]'::jsonb) AS tasks
 FROM adaptive.runs r JOIN distributed.workflows w ON w.id=r.id AND w.owner='adaptive-experiment'
 WHERE w.finished_at IS NOT NULL AND r.expires_at>now();
@@ -157,3 +167,20 @@ GRANT INSERT ON adaptive.decisions TO ump_adaptive_policy;
 GRANT INSERT ON adaptive.audit TO ump_adaptive, ump_adaptive_validator, ump_adaptive_policy;
 GRANT USAGE ON SEQUENCE adaptive.audit_sequence_seq TO ump_adaptive, ump_adaptive_validator, ump_adaptive_policy;
 GRANT USAGE ON SEQUENCE adaptive.decisions_id_seq TO ump_adaptive_policy;
+
+CREATE FUNCTION adaptive.publish_audit() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+BEGIN
+    IF NEW.event ~ '^[a-z]+\.[a-z_]+$' THEN
+        INSERT INTO distributed.outbox(message_id,subject,body) VALUES (
+            NEW.message_id, 'ump.event.adaptive.audit.' || NEW.event,
+            jsonb_build_object('protocol_version','0.2','schema_version','1','source_service','adaptive',
+                'message_type',NEW.event,'message_id',NEW.message_id,'correlation_id',NEW.subject_id,
+                'timestamp',to_char(NEW.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
+                'subject_id',NEW.subject_id));
+    END IF;
+    RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION adaptive.publish_audit() FROM PUBLIC;
+CREATE TRIGGER adaptive_audit_relay AFTER INSERT ON adaptive.audit
+    FOR EACH ROW EXECUTE FUNCTION adaptive.publish_audit();

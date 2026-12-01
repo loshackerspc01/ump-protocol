@@ -20,11 +20,17 @@ with psycopg.connect(host="postgres", dbname="ump", user="postgres", password=se
     if os.environ.get("UMP_COGNITIVE") == "1":
         roles += ("cognitive",)
         paths += list(Path("/app/phase4").glob("*.sql"))
+    if os.environ.get("UMP_ADAPTIVE") == "1":
+        if os.environ.get("UMP_COGNITIVE") != "1":
+            raise RuntimeError("The adaptive profile requires the cognitive schema")
+        roles += ("adaptive", "adaptive_validator", "adaptive_policy")
+        paths += list(Path("/app/phase5").glob("*.sql"))
     for role in roles:
         name = f"ump_{role}"
+        directory = role.replace("_", "-")
         if not db.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (name,)).fetchone():
             db.execute(sql.SQL("CREATE ROLE {} LOGIN PASSWORD {}").format(
-                sql.Identifier(name), sql.Literal(secret(f"{role}/password"))
+                sql.Identifier(name), sql.Literal(secret(f"{directory}/password"))
             ))
         db.execute(sql.SQL("GRANT CONNECT ON DATABASE ump TO {}").format(sql.Identifier(name)))
     for path in sorted(paths):

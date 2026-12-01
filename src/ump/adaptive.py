@@ -51,3 +51,19 @@ class RecommendationEngine(Protocol):
 
 class ControlledExperimentManager(Protocol):
     def propose_experiment(self, recommendation: Recommendation, budget: Mapping[str, int]) -> Mapping: ...
+
+
+class AdaptiveClient:
+    """Scoped Studio client for the reference adaptive gateway."""
+
+    def __init__(self, token: str, host: str = "adaptive"):
+        self._token = token
+        self.host = host
+
+    def call(self, path: str, *, method: str = "GET", body=None):
+        import json
+
+        from .ai import outbound
+
+        raw, _ = outbound(self.host, "/v1/adaptive" + path, method=method, token=self._token, body=body)
+        return json.loads(raw) if raw else None
