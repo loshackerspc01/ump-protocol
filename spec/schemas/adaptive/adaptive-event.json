@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.5/adaptive-event.json",
+  "type": "object",
+  "properties": {
+    "message_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "subject_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "event": {
+      "enum": [
+        "experience.recorded",
+        "performance.profile_updated",
+        "failure.pattern_detected",
+        "recommendation.created",
+        "optimization.proposed",
+        "optimization.validated",
+        "optimization.rejected",
+        "optimization.inconclusive",
+        "experiment.created",
+        "experiment.started",
+        "experiment.completed",
+        "experiment.failed",
+        "experiment.cancelled",
+        "optimization.approved",
+        "optimization.promoted",
+        "regression.detected",
+        "optimization.rolled_back",
+        "artifact.reused",
+        "learning.budget_exhausted"
+      ]
+    }
+  },
+  "required": [
+    "message_id",
+    "subject_id",
+    "event"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.5/adaptive-report.json",
+  "type": "object",
+  "properties": {
+    "result": {
+      "enum": [
+        "PASS",
+        "REJECTED",
+        "INCONCLUSIVE"
+      ]
+    },
+    "experiment_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "proposal_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "dataset": {
+      "const": "analysis-holdout-v1"
+    },
+    "samples": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10
+    },
+    "criteria": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "boolean"
+      }
+    },
+    "baseline": {
+      "type": "object"
+    },
+    "candidate": {
+      "type": "object"
+    },
+    "evidence": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+      }
+    }
+  },
+  "required": [
+    "result",
+    "experiment_id",
+    "proposal_id",
+    "dataset",
+    "samples",
+    "criteria",
+    "baseline",
+    "candidate",
+    "evidence"
+  ],
+  "additionalProperties": false
+}

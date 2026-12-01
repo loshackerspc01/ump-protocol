@@ -1,0 +1,132 @@
+x-adaptive-api: &adaptive-api
+  build:
+    context: .
+    dockerfile: infrastructure/docker/distributed.Dockerfile
+    target: app
+  user: "999:999"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 64
+  cpus: 1
+  mem_limit: 256m
+  restart: on-failure
+  healthcheck:
+    test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/healthz', timeout=4)"]
+    interval: 3s
+    timeout: 5s
+    retries: 24
+
+x-adaptive-environment: &adaptive-env
+  UMP_DB_HOST: postgres
+  UMP_ADAPTIVE_ENVIRONMENT: ${UMP_ADAPTIVE_ENVIRONMENT:-compose-reference}
+
+services:
+  mesh-init:
+    environment: {UMP_ADAPTIVE: "1"}
+    volumes:
+      - p5-adaptive:/run/ump/adaptive
+      - p5-validator:/run/ump/adaptive-validator
+      - p5-policy:/run/ump/adaptive-policy
+      - p5-test:/run/ump/adaptive-test
+      - p5-worker:/run/ump/adaptive-analyzer
+      - p5-experiment:/run/ump/experiment
+      - p5-evidence:/run/ump/adaptive-evidence
+
+  migrate:
+    environment: {UMP_ADAPTIVE: "1"}
+    volumes:
+      - p5-adaptive:/run/ump/adaptive:ro
+      - p5-validator:/run/ump/adaptive-validator:ro
+      - p5-policy:/run/ump/adaptive-policy:ro
+
+  bus-init:
+    environment: {UMP_ADAPTIVE: "1"}
+
+  postgres:
+    networks: [adaptive-db]
+
+  adaptive:
+    <<: *adaptive-api
+    profiles: [adaptive, observability]
+    command: ["python", "-m", "uvicorn", "services.adaptive.app:app", "--host", "0.0.0.0", "--port", "8080", "--no-access-log", "--no-proxy-headers", "--limit-concurrency", "24"]
+    environment:
+      <<: *adaptive-env
+      UMP_ADAPTIVE_FIXTURE_CACHE: ${UMP_ADAPTIVE_FIXTURE_CACHE:-0}
+    depends_on:
+      bus-init:
+        condition: service_completed_successfully
+      migrate:
+        condition: service_completed_successfully
+      registry:
+        condition: service_healthy
+      runtime:
+        condition: service_healthy
+    networks: [reference, adaptive-db, artifacts, bus]
+    volumes:
+      - p5-adaptive:/run/ump/adaptive:ro
+      - p5-adaptive:/run/ump/database:ro
+      - p5-adaptive:/run/ump/identity:ro
+      - p5-experiment:/run/ump/experiment:ro
+
+  adaptive-validator:
+    <<: *adaptive-api
+    profiles: [adaptive, experiments]
+    command: ["python", "-m", "uvicorn", "services.adaptive.validation:app", "--host", "0.0.0.0", "--port", "8080", "--no-access-log", "--no-proxy-headers", "--limit-concurrency", "8"]
+    environment: *adaptive-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      registry:
+        condition: service_healthy
+      artifact-store:
+        condition: service_healthy
+    networks: [reference, adaptive-db, artifacts]
+    volumes:
+      - p5-validator:/run/ump/database:ro
+      - p5-evidence:/run/ump/adaptive-evidence:ro
+
+  adaptive-policy:
+    <<: *adaptive-api
+    profiles: [adaptive, experiments]
+    command: ["python", "-m", "uvicorn", "services.adaptive.policy:app", "--host", "0.0.0.0", "--port", "8080", "--no-access-log", "--no-proxy-headers", "--limit-concurrency", "8"]
+    environment: *adaptive-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [adaptive-db, adaptive-management]
+    volumes:
+      - p5-policy:/run/ump/database:ro
+      - p5-policy:/run/ump/adaptive-policy:ro
+
+  adaptive-analyzer:
+    <<: *adaptive-api
+    profiles: [adaptive, experiments]
+    command: ["python", "-m", "uvicorn", "services.workers.app:app", "--host", "0.0.0.0", "--port", "8080", "--no-proxy-headers", "--limit-concurrency", "8"]
+    environment: {UMP_WORKER: adaptive-analyzer}
+    depends_on:
+      bus-init:
+        condition: service_completed_successfully
+      artifact-store:
+        condition: service_healthy
+    networks: [bus, artifacts]
+    volumes:
+      - p5-worker:/run/ump/identity:ro
+
+  tools:
+    networks: [adaptive-management]
+    volumes:
+      - p5-test:/run/ump/adaptive-test:ro
+
+networks:
+  adaptive-db: {internal: true}
+  adaptive-management: {internal: true}
+
+volumes:
+  p5-adaptive:
+  p5-validator:
+  p5-policy:
+  p5-test:
+  p5-worker:
+  p5-experiment:
+  p5-evidence:

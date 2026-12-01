@@ -2,6 +2,10 @@
 
 UMP is an experimental interoperability protocol for discovering and composing services. The [0.1 draft](spec/UMP-0.1.md) defines the contracts. This repository also provides a container-native development reference.
 
+## Benchmark an adaptive workflow
+
+The optional Adaptive Runtime profiles prior executions, compares a candidate on a holdout, and records operator promotion and rollback. Run `sh tests/adaptive/run.sh` in Docker. See the [configuration and API guide](docs/adaptive.md), [0.5 profile](spec/UMP-0.5.md) and [verification report](docs/architecture/adaptive-runtime.md).
+
 ## Run a cognitive request
 
 The optional Cognitive Core accepts a text request, validates a plan against approved capabilities, delegates execution to Runtime, and checks the returned artifacts. Run the containerized deterministic demonstration with `sh tests/cognitive/run.sh`. The [configuration guide](docs/cognitive.md) covers the SDK, a real local Ollama model, and the optional MCP and A2A adapters. See the [0.4 profile](spec/UMP-0.4.md) and [verification report](docs/architecture/ai-cognitive-integration.md).

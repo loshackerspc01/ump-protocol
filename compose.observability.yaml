@@ -1,0 +1,22 @@
+services:
+  adaptive:
+    environment: {UMP_ADAPTIVE_OTEL: "1"}
+    networks: [adaptive-otel]
+
+  otel-collector:
+    profiles: [observability]
+    image: otel/opentelemetry-collector:0.166.0@sha256:5dfb40297a8da893e4e9b6b98d3ddbdd9082f73611170d6381e355e08b235334
+    command: ["--config=/etc/otelcol/config.yaml"]
+    user: "999:999"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    cpus: 0.5
+    mem_limit: 128m
+    pids_limit: 48
+    volumes:
+      - ./infrastructure/docker/phase5/otel.yaml:/etc/otelcol/config.yaml:ro
+    networks: [adaptive-otel]
+
+networks:
+  adaptive-otel: {internal: true}

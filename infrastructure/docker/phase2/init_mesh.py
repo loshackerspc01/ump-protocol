@@ -13,6 +13,9 @@ if os.environ.get("UMP_FACTORY") == "1":
 COGNITIVE = os.environ.get("UMP_COGNITIVE") == "1"
 if COGNITIVE:
     WORKERS += ("cognitive-reporter",)
+ADAPTIVE = os.environ.get("UMP_ADAPTIVE") == "1"
+if ADAPTIVE:
+    WORKERS += ("adaptive-analyzer",)
 IDENTITIES = (*WORKERS, "runtime", "client", "observer", "dispatcher", "bus-admin")
 
 
@@ -63,6 +66,9 @@ for worker in WORKERS:
         f"ump.result.{worker}", f"ump.health.{worker}", f"ump.dead.worker.{worker}", *consumer_access(worker),
     ]))
 
+if ADAPTIVE:
+    users.append(permissions("adaptive", persist("adaptive/nats", token_urlsafe(32)), consumer_access("adaptive")))
+
 # A stable configuration is generated from the previously persisted passwords.
 replace("broker/nats.conf", json.dumps({
     "port": 4222, "http_port": 8222, "max_payload": 65536, "max_connections": 64, "debug": False,
@@ -70,6 +76,7 @@ replace("broker/nats.conf", json.dumps({
     "authorization": {"users": users},
 }))
 owners = {}
+artifact_readers = {}
 if COGNITIVE:
     principals = ("tenant-a.client", "tenant-b.client")
     owners = {name: persist(f"cognitive/{name}.upstream", token_urlsafe(32)) for name in principals}
@@ -79,8 +86,20 @@ if COGNITIVE:
     replace("cognitive-test/clients.json", json.dumps(clients))
     persist("cognitive/password", token_urlsafe(32))
     persist("external/token", token_urlsafe(32))
+if ADAPTIVE:
+    for role in ("adaptive", "adaptive-validator", "adaptive-policy"):
+        persist(f"{role}/password", token_urlsafe(32))
+    scoped = {principal: persist(f"adaptive/{principal}.http", token_urlsafe(32))
+              for principal in ("tenant-a.client", "tenant-b.client")}
+    approval = {"adaptive-operator": persist("adaptive-policy/http", token_urlsafe(32))}
+    replace("adaptive/clients.json", json.dumps(scoped))
+    replace("adaptive-policy/operators.json", json.dumps(approval))
+    replace("adaptive-test/clients.json", json.dumps(scoped))
+    replace("adaptive-test/operators.json", json.dumps(approval))
+    owners["adaptive-experiment"] = persist("experiment/token", token_urlsafe(32))
+    artifact_readers["adaptive-evidence"] = persist("adaptive-evidence/token", token_urlsafe(32))
 replace("runtime-auth/identities.json", json.dumps({k: tokens[k] for k in ("client", "observer")} | owners))
-replace("artifact-auth/identities.json", json.dumps({k: tokens[k] for k in (*WORKERS, "client", "observer", "runtime")} | owners))
+replace("artifact-auth/identities.json", json.dumps({k: tokens[k] for k in (*WORKERS, "client", "observer", "runtime")} | owners | artifact_readers))
 peer_token = persist("analyzer/direct", token_urlsafe(32))
 replace("extractor/direct", peer_token)
 persist("object/access", "GK" + token_hex(16))

@@ -188,7 +188,8 @@ def lookup(db, artifact_id, principal, attempt):
     if row is None:
         raise HTTPException(404, "Artifact unavailable")
     ref = row["reference"]
-    if principal == "runtime" or principal == ref["ownership"]:
+    if (principal == "runtime" or principal == ref["ownership"]
+            or (principal == "adaptive-evidence" and ref["ownership"] == "adaptive-experiment")):
         return ref
     if attempt:
         grant = get_grant(db, attempt, principal)

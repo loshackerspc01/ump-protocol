@@ -112,6 +112,9 @@ async def configure():
             )}
         if os.environ.get("UMP_COGNITIVE") == "1":
             consumers["cognitive-reporter"] = task_subject("cognitive-reporter", "0.2.0")
+        if os.environ.get("UMP_ADAPTIVE") == "1":
+            consumers["adaptive"] = "ump.event.adaptive.wake"
+            consumers["adaptive-analyzer"] = task_subject("adaptive-analyzer", "0.2.0")
         for name, subject in consumers.items():
             await js.add_consumer(STREAM, config=api.ConsumerConfig(
                 durable_name=name, filter_subject=subject, ack_policy=api.AckPolicy.EXPLICIT,

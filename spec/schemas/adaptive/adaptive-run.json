@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.5/adaptive-run.json",
+  "type": "object",
+  "properties": {
+    "run_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "fixture": {
+      "enum": [
+        "observation-a",
+        "observation-b",
+        "observation-c",
+        "live-a",
+        "live-b"
+      ]
+    },
+    "reuse_artifact": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "run_id",
+    "fixture"
+  ],
+  "additionalProperties": false
+}

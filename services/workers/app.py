@@ -10,6 +10,10 @@ if identity == "cognitive-reporter":
     from services.cognitive.worker import WORKER
 
     manifest, handler = WORKER
+elif identity == "adaptive-analyzer":
+    from services.adaptive.model import WORKER
+
+    manifest, handler = WORKER
 elif identity not in SERVICES:
     from services.factory.workers import STATIC_WORKERS
 
