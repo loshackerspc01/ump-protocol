@@ -1,0 +1,34 @@
+/* UMP Studio Figma 1:21, 1:133, 1:227. Dimensions are the 1440 px desktop frame. */
+:root {
+  color-scheme: dark;
+  --studio-background: #0b111b;
+  --studio-sidebar: #101925;
+  --studio-panel: #131f2e;
+  --studio-canvas: #0d1724;
+  --studio-stage: #192737;
+  --studio-node: #1b3044;
+  --studio-selection: #1c383b;
+  --studio-button: #1d303d;
+  --studio-border: #26384c;
+  --studio-node-border: #42637e;
+  --studio-edge: #52738e;
+  --studio-text: #e7edf5;
+  --studio-muted: #94a8bf;
+  --studio-healthy: #68e0c2;
+  --studio-info: #78b5f3;
+  --studio-pending: #f4c481;
+  --studio-error: #ffa4aa;
+
+  --studio-font: 'Inter Variable', Inter, system-ui, sans-serif;
+  --sidebar-width: 224px;
+  --page-padding: 24px;
+  --page-gap: 18px;
+  --column-gap: 16px;
+  --panel-padding: 18px;
+  --panel-radius: 12px;
+  --node-radius: 8px;
+  --action-radius: 6px;
+  --canvas-height: 400px;
+  --node-width: 154px;
+  --node-height: 68px;
+}

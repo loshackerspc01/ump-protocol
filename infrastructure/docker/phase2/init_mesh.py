@@ -76,6 +76,8 @@ replace("broker/nats.conf", json.dumps({
     "authorization": {"users": users},
 }))
 owners = {}
+clients = {}
+scoped = {}
 artifact_readers = {}
 if COGNITIVE:
     principals = ("tenant-a.client", "tenant-b.client")
@@ -98,6 +100,24 @@ if ADAPTIVE:
     replace("adaptive-test/operators.json", json.dumps(approval))
     owners["adaptive-experiment"] = persist("experiment/token", token_urlsafe(32))
     artifact_readers["adaptive-evidence"] = persist("adaptive-evidence/token", token_urlsafe(32))
+if os.environ.get("UMP_STUDIO") == "1":
+    persist("studio/password", token_urlsafe(32))
+    accounts = {}
+    for actor, principal, role in (
+        ("developer-a", "tenant-a.client", "developer"),
+        ("approver-a", "tenant-a.client", "approver"),
+        ("viewer-b", "tenant-b.client", "viewer"),
+    ):
+        key = persist(f"studio/{actor}.http", token_urlsafe(32))
+        accounts[actor] = {"owner": principal, "role": role, "token": key}
+    upstreams = {}
+    for principal in ("tenant-a.client", "tenant-b.client"):
+        if principal not in owners:
+            owners[principal] = persist(f"studio/{principal}.runtime", token_urlsafe(32))
+        upstreams[principal] = {"runtime": owners[principal], "cognitive": clients.get(principal), "adaptive": scoped.get(principal)}
+    replace("studio/accounts.json", json.dumps(accounts))
+    replace("studio/upstream.json", json.dumps(upstreams))
+    replace("studio-test/accounts.json", json.dumps(accounts))
 replace("runtime-auth/identities.json", json.dumps({k: tokens[k] for k in ("client", "observer")} | owners))
 replace("artifact-auth/identities.json", json.dumps({k: tokens[k] for k in (*WORKERS, "client", "observer", "runtime")} | owners | artifact_readers))
 peer_token = persist("analyzer/direct", token_urlsafe(32))

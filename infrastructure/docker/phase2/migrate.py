@@ -25,6 +25,9 @@ with psycopg.connect(host="postgres", dbname="ump", user="postgres", password=se
             raise RuntimeError("The adaptive profile requires the cognitive schema")
         roles += ("adaptive", "adaptive_validator", "adaptive_policy")
         paths += list(Path("/app/phase5").glob("*.sql"))
+    if os.environ.get("UMP_STUDIO") == "1":
+        roles += ("studio",)
+        paths += list(Path("/app/phase6").glob("*.sql"))
     for role in roles:
         name = f"ump_{role}"
         directory = role.replace("_", "-")

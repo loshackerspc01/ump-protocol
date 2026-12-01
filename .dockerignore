@@ -35,6 +35,8 @@
 !infrastructure/docker/phase4/*.sql
 !infrastructure/docker/phase5/
 !infrastructure/docker/phase5/*.sql
+!infrastructure/docker/phase6/
+!infrastructure/docker/phase6/*.sql
 !examples/
 !examples/*.py
 !tests/

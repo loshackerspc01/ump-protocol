@@ -33,4 +33,10 @@ The adaptive gateway, validator and policy controller have separate PostgreSQL r
 
 The adaptive coordinator treats broker wake-ups as hints and reconciles committed Runtime records. The promotion decision binds the exact candidate and independent evaluation; a failed result can suspend selection until an operator rolls back. Private episodes stay under the existing Cognitive store and its consent lifecycle. The optional OTLP pipeline exports synthetic identifiers and timings locally. See the [adaptive threat model](docs/architecture/adaptive-runtime.md).
 
+## Studio profile
+
+The browser connects to a same-origin gateway. Developer, viewer and approver fixtures use distinct Studio identities. Mutations require a matching origin and session-bound CSRF proof. Factory approval requires a separate independently checked operator credential for the exact validated image digest. The gateway role writes only Studio metadata. It mounts neither the Docker socket nor Factory signing or deployment authority. Owner-scoped snapshots and SSE exclude raw workflow input and credentials. The demo uses fixture-only actions with zero operational delegation.
+
+The development listener is loopback HTTP. Deployments outside that setting require reviewed TLS termination, identity federation, external audit, retention and tenant isolation. The [Studio threat model](docs/architecture/studio.md) records verified controls and pending work.
+
 Report security issues through the [repository Security area](https://github.com/loshackerspc01/ump-protocol/security). Keep credentials and deployment details out of public reports.
