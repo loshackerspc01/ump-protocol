@@ -154,7 +154,7 @@ def executions(workflow: UUID, owner: str, principal=Depends(reader)):
                    result_reference,error,created_at,updated_at,
                    (SELECT count(*) FROM federation.remote_events e WHERE e.execution_id=j.id) AS remote_events,
                    document->>'capability_reference' AS capability_reference,
-                   document->'artifact'-'data' AS source_reference
+                   (document->'artifact') - 'data' AS source_reference
             FROM federation.outgoing j WHERE workflow_id=%s ORDER BY task_id
         """, (workflow,)).fetchall()
     return {"items": rows}

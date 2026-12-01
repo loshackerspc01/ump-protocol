@@ -61,7 +61,7 @@ class FederationContracts(TestCase):
             def call(self, path):
                 return {"items": [{"sequence": 8, "event": event}, {"sequence": 7, "event": event}]}
 
-        row = {"event_cursor": 6, "peer_id": "ump-b", "correlation_id": correlation,
+        row = {"id": uuid4(), "event_cursor": 6, "peer_id": "ump-b", "correlation_id": correlation,
                "document": {"origin_instance_id": "ump-a"}}
         with self.assertRaises(ContractError):
             runner.receive_events(None, Destination(), "/executions/job", row)
