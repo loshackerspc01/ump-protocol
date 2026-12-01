@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.4/cognitive-objective.json",
+  "type": "object",
+  "properties": {
+    "objective_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "parent_objective_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240
+    },
+    "priority": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 6
+    },
+    "dependencies": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+      }
+    },
+    "expected_result": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "acceptance_criteria": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+      }
+    },
+    "constraints": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+      }
+    },
+    "status": {
+      "enum": [
+        "PENDING",
+        "ACHIEVED",
+        "PARTIAL",
+        "FAILED",
+        "CANCELLED"
+      ]
+    },
+    "evaluation_history": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+      }
+    }
+  },
+  "required": [
+    "objective_id",
+    "description",
+    "priority",
+    "dependencies",
+    "expected_result",
+    "acceptance_criteria",
+    "constraints",
+    "status",
+    "evaluation_history"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.4/cognitive-memory.json",
+  "type": "object",
+  "properties": {
+    "memory_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "kind": {
+      "enum": [
+        "fact",
+        "preference"
+      ]
+    },
+    "content": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 480
+    },
+    "consent": {
+      "enum": [
+        true
+      ]
+    },
+    "sensitivity": {
+      "enum": [
+        "private",
+        "public"
+      ]
+    },
+    "retention_hours": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 168
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000
+    }
+  },
+  "required": [
+    "memory_id",
+    "kind",
+    "content",
+    "consent",
+    "sensitivity",
+    "retention_hours"
+  ],
+  "additionalProperties": false
+}

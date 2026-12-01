@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.4/cognitive-budget.json",
+  "type": "object",
+  "properties": {
+    "model_calls": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3
+    },
+    "input_tokens": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3072
+    },
+    "output_tokens": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 256
+    },
+    "workflows": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3
+    },
+    "replans": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2
+    },
+    "tasks": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8
+    },
+    "rag_queries": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2
+    },
+    "cost_micros": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000
+    },
+    "seconds": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 300
+    }
+  },
+  "required": [
+    "model_calls",
+    "input_tokens",
+    "output_tokens",
+    "workflows",
+    "replans",
+    "tasks",
+    "rag_queries",
+    "cost_micros",
+    "seconds"
+  ],
+  "additionalProperties": false
+}

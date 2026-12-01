@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.4/cognitive-plan.json",
+  "type": "object",
+  "properties": {
+    "plan_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "plan_version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3
+    },
+    "session_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "objective_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "workflow": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.2/workflow-definition.json"
+    },
+    "expected_artifacts": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+      }
+    },
+    "execution_policy": {
+      "enum": [
+        "pure-only"
+      ]
+    },
+    "estimated_cost": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000
+    },
+    "expiration": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/timestamp"
+    },
+    "resource_budget": {
+      "$ref": "cognitive-budget.json"
+    },
+    "required_permissions": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/permissions"
+    }
+  },
+  "required": [
+    "plan_id",
+    "plan_version",
+    "session_id",
+    "objective_id",
+    "workflow",
+    "expected_artifacts",
+    "execution_policy",
+    "estimated_cost",
+    "expiration",
+    "resource_budget",
+    "required_permissions"
+  ],
+  "additionalProperties": false
+}
