@@ -26,7 +26,7 @@ Los siete PR anteriores estaban abiertos al revisar la pila. #7 y #8 son borrado
 | 8A · Integración | Baseline estabilizado, ambas topologías de federación y CI combinado | Integración manual y cierre de hallazgos OCI |
 | 8B · Kubernetes | Chart 0.8.0, Deployments, Services, StatefulSets, PVC, Jobs, PDB, quotas, scopes de identidad, probes y runner K3s | Multi-nodo virtual e infraestructura física |
 | 8C · Disponibilidad | Dos Runtime, Registry, orquestadores y dispatchers. Un resultado lógico después de cuatro submits simultáneos. Stream JetStream de tres réplicas y reemplazo del líder con recuperación de un workflow en curso | Quorum perdido, HA de PostgreSQL y S3, control plane HA y partición de red |
-| 8D · Escalado | Analyzer de una a dos réplicas, continuidad del DAG, límites del chart y HPA de CPU opcional | Event-driven scaling, KEDA, backpressure adaptativo y pruebas de carga sostenida |
+| 8D · Escalado | Analyzer de una a dos réplicas, continuidad del DAG, límites del chart y HPA de CPU probado con Metrics Server y un máximo de dos réplicas | Event-driven scaling, KEDA, backpressure adaptativo y pruebas de carga sostenida |
 | 8E · Seguridad | Admisión rechazó digest extranjero y escalamiento de privilegios. RBAC negó listar Secrets y crear Deployments. NetworkPolicy bloqueó PostgreSQL desde el cliente de pruebas | Cosign, SBOM/provenance en admisión, rotación automática, KMS, mTLS interno y multitenancy |
 | 8F · CI y actualizaciones | Helm upgrade y rollback con verificación del resultado. Diagnósticos de CI redactados y manifiestos sin secretos | GitOps funcional, canary, blue-green y promoción firmada |
 | 8G · Observabilidad | Readiness, kube API e inventario de Deployments. Muestra puntual de recursos en el runner | Métricas y alertas de producción, trazas, SLOs y FinOps por tenant |
@@ -53,6 +53,8 @@ La [corrida con el arranque corregido](https://github.com/loshackerspc01/ump-pro
 | Local ARM64, un Analyzer | 9 | 36 | 8.719 s | 2.587 s | 3.608 s | 61.9 |
 | Local ARM64, dos Analyzer | 9 | 36 | 9.082 s | 2.769 s | 3.785 s | 59.5 |
 | GitHub Actions, un Analyzer, `ac127f5` | 9 | 36 | 11.851 s | 3.630 s | 5.430 s | 45.6 |
+
+Para repetir la referencia de Compose, ejecutar `sh tests/infrastructure/compose-benchmark.sh`. El runner Kubernetes conserva el broker y los volúmenes al comparar una y dos réplicas de Runtime, Registry, orquestador y dispatcher. También emite mediciones durante el experimento HPA y el reemplazo coordinado de Runtime, líder de NATS y worker. Los JSON de CI incluyen tareas por segundo, p95, tasa de éxito y tiempos de escalado y recuperación. La ventana de fallo permite reintentos legítimos y siempre comprueba el resultado.
 
 Muestras sintéticas pequeñas, con espera a finalización y verificación real del SHA-256. La segunda réplica no mejoró esta muestra. Cada corrida usa orquestadores replicados y un solo nodo. Una muestra de Docker para el contenedor K3s que incluye el plano de control y los workloads arrojó 64.43 % de CPU, 1.892 GiB de memoria, 38.1 MB recibidos, 297 kB enviados y 1.63 GB escritos. Son observaciones puntuales o contadores acumulados del runtime, según el campo. Los PVC solicitaron 7 GiB. Se aprovisionaron cero recursos de pago. El coste local y una capacidad representativa de producción quedan sin medir.
 

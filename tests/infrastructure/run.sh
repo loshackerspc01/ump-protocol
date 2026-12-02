@@ -149,6 +149,17 @@ workflow=$(exercise run)
 printf 'Verified workflow %s after concurrent equivalent submissions\n' "$workflow"
 exercise cognitive
 exercise benchmark >"$proof/benchmark.json"
+stage=benchmark-single
+# Keep the data services constant when comparing one and two application replicas.
+for replicas in 1 2; do
+    k scale deployment/runtime deployment/registry deployment/orchestrator deployment/outbox-dispatcher --replicas="$replicas"
+    for unit in runtime registry orchestrator outbox-dispatcher; do
+        k wait --for="jsonpath={.status.readyReplicas}=$replicas" "deployment/$unit" --timeout=90s
+    done
+    if [ "$replicas" = 1 ]; then
+        exercise benchmark >"$proof/benchmark-single.json"
+    fi
+done
 
 if [ "${UMP_INFRA_BROWSER:-1}" = 1 ]; then
     stage=browser
@@ -203,11 +214,16 @@ printf '%s\n' "The three-replica JetStream stream reported a leader before fault
 stage=workload-recovery
 held=$(exercise create restart-first 22)
 exercise state "$held" RUNNING
+started=$(date +%s)
 runtime_pod=$(k get pod -l app.kubernetes.io/component=runtime -o jsonpath='{.items[0].metadata.name}')
 k delete pod "$runtime_pod" --grace-period=1 --wait=false
 k delete pod "$leader" --grace-period=1 --wait=false
 k delete pod -l app.kubernetes.io/component=echo --grace-period=1 --wait=false
+exercise benchmark recover >"$proof/benchmark-fault.json" &
+benchmark_pid=$!
 exercise completed "$held" "restart-first:$held" 2
+printf '{"workflow_recovery_s":%s}\n' "$(($(date +%s) - started))" >"$proof/fault.json"
+wait "$benchmark_pid"
 k rollout status deployment/runtime --timeout=150s
 k rollout status statefulset/nats --timeout=150s
 exercise verify "$workflow"

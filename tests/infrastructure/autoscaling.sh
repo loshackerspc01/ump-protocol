@@ -8,6 +8,7 @@ autoscale() {
     k wait --for=condition=ScalingActive hpa/analyzer --timeout=160s
     test "$(k get deployment analyzer -o jsonpath='{.status.readyReplicas}')" = 1
     # Generate measured CPU load in the trusted test worker, with a hard end time.
+    started=$(date +%s)
     k exec deployment/analyzer -- python -c '
 import hashlib
 from time import monotonic
@@ -20,8 +21,10 @@ while monotonic() < deadline:
     load_pid=$!
     k wait --for=jsonpath='{.status.desiredReplicas}'=2 hpa/analyzer --timeout=120s
     k wait --for=jsonpath='{.status.readyReplicas}'=2 deployment/analyzer --timeout=90s
+    printf '{"scale_up_s":%s}\n' "$(($(date +%s) - started))" >"$proof/autoscaling.json"
+    exercise benchmark >"$proof/benchmark-autoscaling.json"
+    k wait --for=jsonpath='{.status.currentReplicas}'=2 hpa/analyzer --timeout=60s
     k get hpa analyzer -o wide >"$proof/autoscaling.txt"
-    exercise run
     wait "$load_pid"
     helm rollback ump 1 -n "$namespace"
     k wait --for=jsonpath='{.status.readyReplicas}'=1 deployment/analyzer --timeout=90s
