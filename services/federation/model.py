@@ -14,7 +14,7 @@ from fastapi import HTTPException
 from services.common import connect, json_bytes, secret
 from services.contracts import ContractError, SCHEMAS, check, check_contract
 from services.distributed.wire import now, stamp, validate_text
-from services.workers.sample import analyze, classify, manifest, schema
+from services.workers.sample import analyze, classify, manifest
 from ump.ai import ClientError, UMPClient
 from ump.federation import PeerTransport
 

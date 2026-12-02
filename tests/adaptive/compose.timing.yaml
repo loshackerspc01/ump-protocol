@@ -1,0 +1,9 @@
+x-timing-worker: &timing-worker
+  command: ["python", "-m", "uvicorn", "adaptive_timing:app", "--host", "0.0.0.0", "--port", "8080", "--no-proxy-headers", "--limit-concurrency", "8"]
+  volumes:
+    - ./tests/adaptive/worker_timing.py:/app/adaptive_timing.py:ro
+
+services:
+  adaptive-analyzer: *timing-worker
+  analyzer: *timing-worker
+  classifier: *timing-worker

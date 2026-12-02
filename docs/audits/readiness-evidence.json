@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "commit": "588231e03784b4f46f58e1c77c4ddb8a052572ce",
+  "artifact_manifest_sha256": null,
+  "ci": {
+    "commit": "588231e03784b4f46f58e1c77c4ddb8a052572ce",
+    "run": "https://github.com/loshackerspc01/ump-protocol/actions/runs/46787765456",
+    "jobs": {
+      "containers": "success",
+      "distributed": "success",
+      "factory": "success",
+      "cognitive": "success",
+      "adaptive": "success",
+      "studio": "success",
+      "federation (two)": "success",
+      "federation (three)": "success",
+      "infrastructure": "success"
+    }
+  },
+  "checks": {
+    "integration": {"status": "REVIEW", "evidence": ["docs/audits/integration-report.md"]},
+    "normative_contracts": {"status": "MISSING", "evidence": ["docs/audits/conformance-report.md"]},
+    "conformance": {"status": "MISSING", "evidence": ["docs/audits/conformance-report.md"]},
+    "communications": {"status": "PASS", "evidence": ["https://github.com/loshackerspc01/ump-protocol/actions/runs/46787765456/job/143142061422"]},
+    "persistence": {"status": "PASS", "evidence": ["https://github.com/loshackerspc01/ump-protocol/actions/runs/46787765456/job/143142061673"]},
+    "artifact_integrity": {"status": "PASS", "evidence": ["https://github.com/loshackerspc01/ump-protocol/actions/runs/46787765456/job/143142061422"]},
+    "authentication": {"status": "REVIEW", "evidence": ["docs/audits/security-audit.md"]},
+    "authorization": {"status": "REVIEW", "evidence": ["docs/audits/security-audit.md"]},
+    "security_critical": {"status": "BLOCKED", "evidence": ["docs/audits/security-audit.md"]},
+    "security_high": {"status": "REVIEW", "evidence": ["docs/audits/security-audit.md"]},
+    "secrets": {"status": "REVIEW", "evidence": ["docs/audits/security-audit.md"]},
+    "dependencies": {"status": "REVIEW", "evidence": ["docs/audits/security-audit.md"]},
+    "licenses": {"status": "REVIEW", "evidence": ["LICENSE"]},
+    "artifact_provenance": {"status": "MISSING", "evidence": ["docs/releases/1.0.0-rc.1.md"]},
+    "installation": {"status": "PASS", "evidence": ["docs/audits/integration-report.md"]},
+    "upgrade": {"status": "REVIEW", "evidence": ["docs/audits/disaster-recovery-report.md"]},
+    "rollback": {"status": "REVIEW", "evidence": ["docs/audits/disaster-recovery-report.md"]},
+    "disaster_recovery": {"status": "REVIEW", "evidence": ["docs/audits/disaster-recovery-report.md"]},
+    "documentation": {"status": "REVIEW", "evidence": ["docs/audits/final-audit.md"]},
+    "governance": {"status": "REVIEW", "evidence": ["GOVERNANCE.md"]},
+    "owner_approval": {"status": "MISSING", "evidence": []}
+  }
+}

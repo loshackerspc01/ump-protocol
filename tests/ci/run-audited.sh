@@ -4,6 +4,7 @@ cd "$(dirname "$0")/../.."
 
 case "$1" in
     containers) suite=integration ;;
+    release-tools) suite=release ;;
     distributed|factory|cognitive|adaptive|studio|infrastructure) suite=$1 ;;
     *) exit 2 ;;
 esac

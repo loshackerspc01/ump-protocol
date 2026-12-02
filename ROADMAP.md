@@ -35,3 +35,15 @@ The optional Helm lab provides replicated UMP processes, a three-replica JetStre
 ## 9. Protocol conformance and multi-language SDK
 
 Extract neutral versioned fixtures, positive and negative cases, transport bindings and version negotiation from the current contracts. Validate independent implementations against the [compatibility matrix](spec/UMP-0.8.md).
+
+## 9.5. Repository cleanup
+
+The release branch consolidates the cleanup inventory, local profile handling, scoped resource review and clean-install verification. Track remaining production gates for storage, infrastructure and conformance in the [cleanup report](docs/audits/final-cleanup-report.md).
+
+## 10. UMP 1.0 release review
+
+Resolve the release gate findings, verify interoperable profiles and approve the exact artifact manifest before publication. [Audit](docs/audits/final-audit.md) · [Release requirements](docs/audits/release-readiness.md).
+
+## Proposals after UMP 1.0
+
+Evaluate additional SDKs and transport bindings through independent implementations and shared contract tests. Explore federated catalog discovery with local installation policy, larger federations, and bridges to open ecosystem standards. Assess specialized local models, inference performance, and stronger sandbox and workload identity controls with separate measurement and safety reviews. These topics are proposals. Approval follows the [UEP process](proposals/README.md).

@@ -102,6 +102,10 @@ def evaluated(experiment_id, expect_result):
     c = client()
     record = wait(lambda: c.call(f"/experiments/{experiment_id}"), lambda result: bool(result["evaluation"]), seconds=145)
     report = record["evaluation"]["report"]
+    if report["result"] != expect_result:
+        print(f"Adaptive holdout expected {expect_result}, observed {report['result']}, "
+              f"baseline_ms={report['baseline']['median_ms']}, candidate_ms={report['candidate']['median_ms']}, "
+              f"improvement_percent={report['candidate']['improvement_percent_measured']}", flush=True)
     assert report["result"] == expect_result, record
     assert len({row["id"] for row in record["runs"]}) == 6, record
     assert report["samples"] == 6 and report["candidate"]["cost"]["actual"] is None, report

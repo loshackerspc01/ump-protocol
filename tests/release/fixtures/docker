@@ -1,0 +1,25 @@
+#!/bin/sh
+set -eu
+case "$1" in
+    context) printf '%s\n' 'unix:///mock.sock' ;;
+    info) printf '%s\n' 'engine-under-test' ;;
+    ps)
+        case "$*" in
+            *'compose.project.working_dir'*) printf '%s\n' "$UMP_TEST_WORKDIR" ;;
+            *) ;;
+        esac
+        ;;
+    compose)
+        case "$*" in
+            *' port studio-web '*) printf '%s\n' '127.0.0.1:8076' ;;
+            *)
+                printf 'features %s/%s/%s\n' "$UMP_STUDIO_FACTORY" "$UMP_STUDIO_COGNITIVE" "$UMP_STUDIO_ADAPTIVE"
+                printf '%s\n' "$*"
+                ;;
+        esac
+        ;;
+    network|volume)
+        [ "$2" = ls ]
+        ;;
+    *) exit 99 ;;
+esac

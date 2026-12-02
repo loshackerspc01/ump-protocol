@@ -50,3 +50,9 @@ The reference transfers only attested public synthetic artifacts within exact gr
 ## Kubernetes reference lab
 
 The Helm chart is scoped to an isolated lab. Admission requires an operator-allowlisted digest and Restricted Pod Security. Network policy starts with default deny. Service identities use scoped credential files. Studio's inventory adapter can list Deployments in its release namespace. Keep policy parameters and Pod deployment permissions with the deployment authority. The [threat model and runbooks](docs/production/operations.md) track gates for registry signatures, untrusted code, external secret management and production use.
+
+## Release review
+
+The release decision requires vulnerability and dependency evidence for exact image digests and architectures. Critical findings block approval. A high-severity exception requires a documented owner decision tied to the affected digest and review date. [Security audit](docs/audits/security-audit.md) · [Release gate](docs/audits/release-readiness.md).
+
+The local profile planner binds administration to the checkout and local Docker engine. The cleanup command lists resources by ownership labels. Use the [maintenance guide](docs/operations/maintenance.md) before data-affecting work.

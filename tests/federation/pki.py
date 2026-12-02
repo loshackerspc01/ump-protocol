@@ -3,7 +3,6 @@
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 import json
-import os
 from pathlib import Path
 import ssl
 import subprocess

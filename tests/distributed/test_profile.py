@@ -6,7 +6,7 @@ from uuid import uuid4
 from examples.distributed_demo import definition, diamond, register, result, runtime, status, submit, task, terminal, wait_for
 from services.common import secret
 from services.contracts import ContractError, check
-from services.distributed.auth import artifacts, call
+from services.distributed.auth import call
 
 
 class DistributedProfileTests(unittest.TestCase):

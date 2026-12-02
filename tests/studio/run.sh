@@ -47,8 +47,14 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-compose up --build -d --wait --wait-timeout 150
-compose build tools builder validator studio-tests
+if [ "${UMP_STUDIO_COLD_BUILD:-0}" = 1 ]; then
+    compose build --no-cache
+    compose build --no-cache tools builder validator studio-tests
+    compose up --no-build -d --wait --wait-timeout 150
+else
+    compose up --build -d --wait --wait-timeout 150
+    compose build tools builder validator studio-tests
+fi
 tool python examples/cognitive_demo.py bootstrap factory
 tool python -m unittest discover -s tests/studio -v
 browser demo
