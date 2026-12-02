@@ -6,12 +6,13 @@ export function NavigationItem({href, label, selected}: {href: string; label: st
   return <a className="nav-item" href={href} aria-current={selected ? 'page' : undefined}>{label}</a>
 }
 
-export function Sidebar({mode, section}: {mode: Mode; section: string}) {
+export function Sidebar({mode, section, federation}: {mode: Mode; section: string; federation?: boolean}) {
+  const links = federation ? [...navigation.slice(0, 3), ['federation', 'Federation'] as const, ...navigation.slice(3)] : navigation
   return <aside className="sidebar">
     <a className="brand" href={'/' + mode}>UMP / STUDIO</a>
-    <span className="eyebrow">CONTROL PLANE&nbsp; / &nbsp;0.6</span>
+    <span className="eyebrow">CONTROL PLANE&nbsp; / &nbsp;{federation ? '0.7' : '0.6'}</span>
     <span className="eyebrow workspace-label">WORKSPACE</span>
-    <nav aria-label="Studio workspace">{navigation.map(([id, label]) =>
+    <nav aria-label="Studio workspace">{links.map(([id, label]) =>
       <NavigationItem key={id} href={'/' + mode + (id === 'overview' ? '' : '/' + id)}
         label={label} selected={section === id}/>)}</nav>
     <div className="environment"><span className="eyebrow">LOCAL ENVIRONMENT</span>

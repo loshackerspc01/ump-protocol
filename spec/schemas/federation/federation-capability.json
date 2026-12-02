@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.7/federation-capability.json",
+  "type": "object",
+  "properties": {
+    "instance_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "service_namespace": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "reference": {
+      "type": "string",
+      "pattern": "^ump://[a-z][a-z0-9-]{0,47}/[a-z][a-z0-9-]{0,47}/[a-z][a-z0-9.-]{0,47}@[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "capability_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "service_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "service_version": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/version"
+    },
+    "input_schema": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uri"
+    },
+    "output_schema": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uri"
+    },
+    "classification": {
+      "enum": [
+        "public-synthetic"
+      ]
+    },
+    "required_permissions": {
+      "const": []
+    },
+    "region": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "expiration": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/timestamp"
+    },
+    "catalog_version": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "max_input_bytes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 32768
+    }
+  },
+  "required": [
+    "instance_id",
+    "service_namespace",
+    "reference",
+    "capability_id",
+    "service_id",
+    "service_version",
+    "input_schema",
+    "output_schema",
+    "classification",
+    "required_permissions",
+    "region",
+    "expiration",
+    "catalog_version",
+    "max_input_bytes"
+  ],
+  "additionalProperties": false
+}

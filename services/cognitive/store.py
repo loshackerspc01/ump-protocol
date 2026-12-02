@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 from hashlib import sha256
+import os
 from uuid import uuid4
 
 from fastapi import HTTPException
@@ -96,6 +97,13 @@ def create(owner, document):
              "retain_experience": False, "provider": "deterministic", "allow_fallback": False} | document
     if clean["privacy"] != "public" and clean["provider"] == "external":
         raise HTTPException(403, "Remote inference requires explicit public input classification")
+    if clean["analysis_depth"] == "federated" and (
+        os.environ.get("UMP_COGNITIVE_FEDERATION") != "1" or
+        clean.get("federation_classification") != "public-synthetic" or
+        clean["privacy"] != "public" or not clean.get("document_text", "").strip()
+        or "document_id" in clean or "knowledge_query" in clean or clean["provider"] != "deterministic"
+    ):
+        raise HTTPException(403, "Federation requires explicit public inline text and the deterministic provider")
     budget = clean.get("resource_budget", BUDGET)
     with open_db() as db:
         db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,721078039))", (clean["request_id"],))

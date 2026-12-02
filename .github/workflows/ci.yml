@@ -38,3 +38,24 @@ jobs:
           path: ${{ runner.temp }}/ump-ci-evidence/${{ matrix.suite }}.log
           if-no-files-found: error
           retention-days: 7
+  federation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      matrix:
+        topology: [two, three]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Verify independent Compose instances over mutual TLS
+        env:
+          UMP_FED_SKIP_BROWSER: ${{ matrix.topology == 'two' && '1' || '0' }}
+          UMP_FED_REPORT_DIR: ${{ runner.temp }}/ump-federation-proof
+        run: sh tests/federation/run.sh "${{ matrix.topology }}"
+      - name: Preserve Chromium screenshots and accessibility evidence
+        if: always() && matrix.topology == 'three'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ump-federation-chromium
+          path: ${{ runner.temp }}/ump-federation-proof
+          if-no-files-found: ignore
