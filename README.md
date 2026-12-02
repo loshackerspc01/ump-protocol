@@ -2,6 +2,8 @@
 
 UMP is an experimental interoperability protocol for discovering and composing services. The [0.1 draft](spec/UMP-0.1.md) defines the contracts. This repository also provides a container-native development reference.
 
+The [architecture overview](docs/architecture/overview.md) maps the implemented profiles and their trust boundaries. The [final audit](docs/audits/final-audit.md) records verified behavior and the open UMP 1.0 release gates.
+
 ## Run the Kubernetes reference
 
 The optional Phase 8 lab installs UMP with Helm and exercises Runtime replicas, JetStream recovery, persistent artifacts and Studio's live inventory. It runs on a disposable K3s node inside Docker.
@@ -92,4 +94,4 @@ The suite uses a separate Compose project with disposable volumes. It runs the u
 
 `docker compose down` retains the development database and credentials. To reset the project, use `docker compose down -v` to delete its database and credential volumes together.
 
-The [roadmap](ROADMAP.md) tracks distributed workflows and deployment. UMP is licensed under the [Apache License 2.0](LICENSE).
+For contributions, review [CONTRIBUTING.md](CONTRIBUTING.md) and [the enhancement proposal process](proposals/README.md). See [governance](GOVERNANCE.md), [support](SUPPORT.md), and the [roadmap](ROADMAP.md). UMP is licensed under the [Apache License 2.0](LICENSE).
