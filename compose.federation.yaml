@@ -81,7 +81,7 @@ services:
       - ${UMP_FED_CONFIG:?Provide an instance-specific federation configuration}:/run/ump/federation-config:ro
 
   federation-edge:
-    image: nginxinc/nginx-unprivileged:1.28.0-alpine@sha256:c97ff0bf7cbae369953c6da1232ec14ad9f971d66360c5698db0856a4cd657a0
+    image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
     user: "101:101"
     entrypoint: ["nginx", "-g", "daemon off;"]
     read_only: true
