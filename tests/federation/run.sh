@@ -10,7 +10,7 @@ export UMP_FED_NETWORK="ump-federation-$tag"
 export UMP_STUDIO_PORT=${UMP_STUDIO_PORT:-18077} UMP_STUDIO_COGNITIVE=1
 export UMP_COGNITIVE_FACTORY=0
 prefix=${UMP_FED_TEST_RANGE:-198.19}
-pki=python:3.11.18-slim-bookworm@sha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1
+pki=python:3.11.18-slim-trixie@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
 
 compose() {
     lane=$1

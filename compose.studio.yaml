@@ -57,7 +57,6 @@ services:
     pids_limit: 48
     cpus: 0.5
     mem_limit: 128m
-    environment: {NGINX_ENTRYPOINT_QUIET_LOGS: "1"}
     tmpfs: ["/tmp:mode=1777"]
     ports:
       - "127.0.0.1:${UMP_STUDIO_PORT:-8076}:8080"

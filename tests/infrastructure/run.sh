@@ -18,8 +18,9 @@ stage=node-start
 kubectl() { docker exec -i "$node" kubectl "$@"; }
 k() { kubectl -n "$namespace" "$@"; }
 helm() {
-    docker run --rm --network "container:$node" -v "$scratch:/lab:ro" -v "$root:/source:ro" \
-        -e KUBECONFIG=/lab/kubeconfig "$HELM_IMAGE" "$@"
+    docker run --rm --network "container:$node" --user "$(id -u):$(id -g)" \
+        -v "$scratch:/lab:ro" -v "$root:/source:ro" \
+        -e KUBECONFIG=/lab/kubeconfig "$image_base-helm:lab" "$@"
 }
 cleanup() {
     rc=$?
@@ -33,7 +34,7 @@ cleanup() {
     [ -z "$browser" ] || docker rm -f "$browser" >/dev/null 2>&1 || true
     docker image rm "$image_base-browser:lab" >/dev/null 2>&1 || true
     docker rm -fv "$node" >/dev/null 2>&1 || true
-    for unit in app postgres nats garage studio; do
+    for unit in app postgres nats garage studio helm; do
         docker image rm "$image_base-$unit:lab" >/dev/null 2>&1 || true
     done
     rm -r "$scratch"
@@ -61,6 +62,7 @@ kubectl -n kube-system rollout status deployment/coredns --timeout=120s
 docker exec "$node" cat /etc/rancher/k3s/k3s.yaml >"$scratch/kubeconfig"
 
 stage=image-build
+docker build -f infrastructure/kubernetes/lab/helm.Dockerfile -t "$image_base-helm:lab" .
 docker build -f infrastructure/docker/distributed.Dockerfile --target tools -t "$image_base-app:lab" .
 docker build -f infrastructure/docker/distributed.Dockerfile --target broker -t "$image_base-nats:lab" .
 docker build -f infrastructure/docker/distributed.Dockerfile --target object-storage -t "$image_base-garage:lab" .
