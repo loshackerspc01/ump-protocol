@@ -38,7 +38,7 @@ Extract neutral versioned fixtures, positive and negative cases, transport bindi
 
 ## 9.5. Repository cleanup
 
-Audit the implementation inventory, dynamic references, compatibility and dependencies. The local cleanup branch has the Phase 8 tree. [Status and prerequisites](docs/audits/final-audit.md).
+The release branch consolidates the cleanup inventory, local profile handling, scoped resource review and clean-install verification. Track remaining production gates for storage, infrastructure and conformance in the [cleanup report](docs/audits/final-cleanup-report.md).
 
 ## 10. UMP 1.0 release review
 

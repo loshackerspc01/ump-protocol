@@ -1,6 +1,6 @@
 # Local UMP operation
 
-Use Docker Engine, Docker Compose with `up --wait`, and the host route tools included in macOS or provided by `iproute2` on Linux. From this checkout, run `./ump doctor`, then `./ump start`. The project is named `ump-local`. It starts PostgreSQL, JetStream, Artifact Store, Registry, distributed Runtime, the trusted Factory profile, Cognitive, Adaptive and Studio. The interface is intended for development on a trusted workstation.
+Use Docker Engine, Docker Compose with `up --wait`, and the host route tools included in macOS or provided by `iproute2` on Linux. From this checkout, run `./ump doctor`, then `./ump start`. The project is named `ump-local`. The default `full` profile starts PostgreSQL, JetStream, Artifact Store, Registry, distributed Runtime, the trusted Factory profile, Cognitive, Adaptive and Studio. The interface is intended for development on a trusted workstation.
 
 | Command | Action |
 | --- | --- |
@@ -19,6 +19,12 @@ docker exec ump-local-studio-api-1 cat /run/ump/studio/developer-a.http
 ```
 
 The same directory contains `viewer-b.http` for read-only access and `approver-a.http` for explicit Factory decisions. Treat credentials as secrets and use the development interfaces only from this workstation. [Studio roles and workflow builder](studio.md).
+
+## Select an installation profile
+
+`./ump start --profile studio` starts the distributed Core and Studio. `./ump start --profile ai` includes Cognitive Core and its deterministic provider. `./ump start --profile full` includes Factory and Adaptive. The CLI remembers the selected profile. A profile change stops the previous services and preserves their volumes. Complete active workflows before switching. For a separate disposable project, set `UMP_LOCAL_PROJECT` and a free `UMP_STUDIO_PORT`.
+
+Use `./ump version` to identify the checkout, `./ump test` for the release-tools test suite and `./ump cleanup --dry-run` to inspect owned resources. [Maintenance and recovery](operations/maintenance.md).
 
 ## Run and verify a workflow
 

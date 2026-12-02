@@ -13,7 +13,7 @@ The [architecture overview](docs/architecture/overview.md) maps the implemented 
 ./ump open
 ```
 
-The local Compose project includes Studio, the distributed runtime, Cognitive, Factory and Adaptive. Studio binds to loopback. Use the role-specific credentials generated for this project. See the [local operator guide](docs/local-operator.md) for sign-in, lifecycle commands, synthetic workflows and troubleshooting.
+The default `full` profile includes Studio, the distributed runtime, Cognitive, Factory and Adaptive. Select `./ump start --profile studio` or `./ump start --profile ai` for a smaller deployment. Studio binds to loopback. Use the role-specific credentials generated for this project. See the [local operator guide](docs/local-operator.md) for sign-in, lifecycle commands, synthetic workflows and troubleshooting.
 
 ## Run the Kubernetes reference
 
