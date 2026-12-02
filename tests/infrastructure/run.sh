@@ -43,8 +43,10 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
+disabled=traefik,servicelb,metrics-server
+if [ "${UMP_INFRA_HPA:-0}" = 1 ]; then disabled=traefik,servicelb; fi
 docker run -d --name "$node" --hostname "$node" --privileged --tmpfs /run --tmpfs /var/run \
-    "$K3S_IMAGE" server --disable=traefik,servicelb,metrics-server --write-kubeconfig-mode=600 >/dev/null
+    "$K3S_IMAGE" server --disable="$disabled" --write-kubeconfig-mode=600 >/dev/null
 attempt=0
 until kubectl get --raw=/readyz >/dev/null 2>&1; do
     attempt=$((attempt + 1))
@@ -76,22 +78,38 @@ for unit in app postgres nats garage studio; do
     printf '  %s: %s\n' "$unit" "$ref" >>"$scratch/values.yaml"
 done
 app=$(awk '$1=="app:" {print $2}' "$scratch/values.yaml")
+prepare_namespace() {
+    kubectl create namespace "$namespace"
+    kubectl label namespace "$namespace" \
+        pod-security.kubernetes.io/enforce=restricted pod-security.kubernetes.io/enforce-version=v1.35 ump.io/isolated=true
+    identity="$scratch/identity-$namespace"
+    mkdir -m 700 "$identity"
+    docker run --rm --network none --user "$(id -u):$(id -g)" -v "$root:/source:ro" -v "$identity:/run/ump" \
+        --entrypoint python "$image_base-app:lab" /source/infrastructure/kubernetes/lab/seed.py "$namespace" 3
+    docker run --rm --network none --user "$(id -u):$(id -g)" -v "$root:/source:ro" -v "$identity:/run/ump:ro" \
+        --entrypoint python "$image_base-app:lab" /source/infrastructure/kubernetes/lab/secret_documents.py "$namespace" | kubectl create -f -
+    # Positional parameters come from the validated digest inventory.
+    set --
+    for unit in app postgres nats garage studio; do
+        ref=$(awk -v id="$unit:" '$1==id {print $2}' "$scratch/values.yaml")
+        set -- "$@" "--from-literal=$unit=$ref"
+    done
+    k create configmap ump-allowed-images "$@"
+}
+
+ready() {
+    k wait --for=condition=Complete "job/migrate-$1" "job/bus-init-$1" --timeout=270s
+    k rollout status statefulset/nats --timeout=180s
+    for workload in $(k get deploy -o name); do k rollout status "$workload" --timeout=180s; done
+}
+
+client_pod() {
+    sed "s|APP_IMAGE|$app|g" tests/infrastructure/client.yaml | k create -f -
+    k wait --for=condition=Ready pod/integration --timeout=90s
+}
+
 stage=namespace-setup
-kubectl create namespace "$namespace"
-kubectl label namespace "$namespace" \
-    pod-security.kubernetes.io/enforce=restricted pod-security.kubernetes.io/enforce-version=v1.35 ump.io/isolated=true
-mkdir -m 700 "$scratch/identity"
-docker run --rm --network none --user "$(id -u):$(id -g)" -v "$root:/source:ro" -v "$scratch/identity:/run/ump" \
-    --entrypoint python "$image_base-app:lab" /source/infrastructure/kubernetes/lab/seed.py "$namespace" 3
-docker run --rm --network none --user "$(id -u):$(id -g)" -v "$root:/source:ro" -v "$scratch/identity:/run/ump:ro" \
-    --entrypoint python "$image_base-app:lab" /source/infrastructure/kubernetes/lab/secret_documents.py "$namespace" | kubectl create -f -
-# Positional parameters are generated exclusively from the validated digest inventory.
-set --
-for unit in app postgres nats garage studio; do
-    ref=$(awk -v id="$unit:" '$1==id {print $2}' "$scratch/values.yaml")
-    set -- "$@" "--from-literal=$unit=$ref"
-done
-k create configmap ump-allowed-images "$@"
+prepare_namespace
 kubectl apply -f - < infrastructure/kubernetes/policies/lab-admission.yaml
 service_ip=$(kubectl -n default get svc kubernetes -o jsonpath='{.spec.clusterIP}')
 control_ip=$(kubectl get node -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
@@ -106,12 +124,8 @@ stage=helm-install
 helm lint /source/infrastructure/helm/ump -f /lab/values.yaml
 helm template ump /source/infrastructure/helm/ump -n "$namespace" -f /lab/values.yaml >"$proof/rendered.yaml"
 helm upgrade --install ump /source/infrastructure/helm/ump -n "$namespace" -f /lab/values.yaml
-k wait --for=condition=Complete job/migrate-1 job/bus-init-1 --timeout=270s
-k rollout status statefulset/nats --timeout=180s
-for workload in $(k get deploy -o name); do k rollout status "$workload" --timeout=180s; done
-
-sed "s|APP_IMAGE|$app|g" tests/infrastructure/client.yaml | k apply -f -
-k wait --for=condition=Ready pod/integration --timeout=90s
+ready 1
+client_pod
 stage=admission
 if sed 's|APP_IMAGE|docker.io/library/foreign@sha256:0000000000000000000000000000000000000000000000000000000000000000|g; s|name: integration|name: unexpected-image|g' tests/infrastructure/client.yaml |
     k create --dry-run=server -f - >"$scratch/admission-image" 2>&1; then
@@ -151,10 +165,10 @@ if [ "${UMP_INFRA_BROWSER:-1}" = 1 ]; then
     done
     browser="$node-browser"
     # Copy a temporary lab account file into the read-only bind mount for the browser UID.
-    chmod 755 "$scratch/identity/studio-test"
-    chmod 644 "$scratch/identity/studio-test/accounts.json"
+    chmod 755 "$identity/studio-test"
+    chmod 644 "$identity/studio-test/accounts.json"
     docker run --network "container:$node" --name "$browser" -e UMP_STUDIO_TEST_URL=http://127.0.0.1:18088 \
-        -v "$scratch/identity/studio-test:/run/ump/studio-test:ro" "$image_base-browser:lab" \
+        -v "$identity/studio-test:/run/ump/studio-test:ro" "$image_base-browser:lab" \
         npx playwright test --grep '@infrastructure'
     docker cp "$browser:/proof/infrastructure.png" "$proof"
     docker cp "$browser:/proof/infrastructure-mobile.png" "$proof"
@@ -201,6 +215,7 @@ exercise verify "$workflow"
 stage=storage-recovery
 for storage in postgres object-storage; do
     k delete pod "$storage-0" --timeout=150s
+    k wait --for=create "pod/$storage-0" --timeout=150s
     k wait --for=condition=Ready "pod/$storage-0" --timeout=150s
     exercise verify "$workflow"
 done
@@ -211,6 +226,7 @@ k scale deployment/analyzer --replicas=2
 k rollout status deployment/analyzer --timeout=150s
 test "$(k get deployment analyzer -o jsonpath='{.status.readyReplicas}')" = 2
 exercise run
+exercise benchmark >"$proof/benchmark-analyzer-two.json"
 
 stage=helm-rollback
 helm upgrade ump /source/infrastructure/helm/ump -n "$namespace" -f /lab/values.yaml --set replicas.workers=2
@@ -222,6 +238,15 @@ k rollout status deployment/extractor --timeout=150s
 test "$(k get deployment extractor -o jsonpath='{.status.readyReplicas}')" = 1
 exercise verify "$workflow"
 k get deployments,statefulsets -o wide >"$proof/workloads.txt"
+printf '%s\n' 'CPU percent, memory, network I/O, block I/O, and process count for the K3s container.' >"$proof/resources.txt"
+docker stats --no-stream --format '{{.CPUPerc}} {{.MemUsage}} {{.NetIO}} {{.BlockIO}} {{.PIDs}}' "$node" >>"$proof/resources.txt"
+if [ "${UMP_INFRA_HPA:-0}" = 1 ]; then
+    . tests/infrastructure/autoscaling.sh
+    autoscale
+fi
+. tests/infrastructure/recovery.sh
+backup_and_restore
+namespace=ump-lab
 helm uninstall ump -n "$namespace"
-test -n "$(k get pvc -o name)"
+test "$(k get pvc -o name | wc -l | tr -d ' ')" = 5
 printf 'Helm install, upgrade, rollback and PVC retention verified.\n'

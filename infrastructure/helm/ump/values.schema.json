@@ -2,6 +2,7 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
+    "maintenance": {"type": "boolean"},
     "profile": {
       "enum": [
         "lab"

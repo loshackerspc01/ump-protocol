@@ -14,3 +14,5 @@ Read [the protocol draft](spec/UMP-0.1.md), [the roadmap](ROADMAP.md), the [dist
 - Keep proposal, validation, and promotion authorities separate. Use measured, scoped evidence and report unknown resource metrics explicitly.
 - Keep demo fixtures isolated from operational Studio actions. Validate submissions against UMP contracts and delegate authorization to independent authorities.
 - Keep federation optional and deny transitive trust. Accept peer endpoints, class and region policy, and certificate pins only from authorized local configuration. Run `sh tests/federation/run.sh three` and the two-instance matrix when changing the profile. Record single-engine and multi-host results separately.
+
+- Keep Helm scoped to the lab while production gates remain open. Use `sh tests/infrastructure/run.sh` for changes to Kubernetes, admission, recovery and operational inventory. Publish redacted diagnostics and synthetic evidence only.

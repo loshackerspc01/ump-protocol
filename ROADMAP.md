@@ -30,4 +30,8 @@ The optional 0.7 reference adds explicit peer identity, mTLS, scoped catalogs, d
 
 ## 8. Production Infrastructure
 
-Validate federation across separately administered hosts. Verify availability, secret rotation, restore and retention on real deployments, then define capacity, service objectives and operational recovery. Maintain Compose as the development reference while evaluating optional Kubernetes, GitOps, and alternative transport or identity adapters.
+The optional Helm lab provides replicated UMP processes, a three-replica JetStream stream, retained PostgreSQL and artifact volumes, restricted admission and a live Studio deployment inventory. See the [verification matrix](docs/production/verification.md) for the gates on signed promotion, HA data, autoscaling, GitOps, physical failure domains and measured cost.
+
+## 9. Protocol conformance and multi-language SDK
+
+Extract neutral versioned fixtures, positive and negative cases, transport bindings and version negotiation from the current contracts. Validate independent implementations against the [compatibility matrix](spec/UMP-0.8.md).

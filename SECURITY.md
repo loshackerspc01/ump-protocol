@@ -46,3 +46,7 @@ Report security issues through the [repository Security area](https://github.com
 The optional 0.7 profile is explicit and non-transitive. Separate TLS leaf pins are bound to a configured peer ID, trust domain and region. Nginx verifies client certificates before proxying over a private per-instance socket. The local control plane authenticates distinct read, proxy and operator credentials. Protect the configured DNS, signing keys, database and container host as independent trust boundaries.
 
 The reference transfers only attested public synthetic artifacts within exact grants. An approved operator may revoke peer pins; credential expiration and revocation are enforced at request time. The gateway retains metadata after stripping temporary body bytes. Each authority owns retention of its durable local artifacts. See the [threat model and validation scope](docs/architecture/distributed-federation.md).
+
+## Kubernetes reference lab
+
+The Helm chart is scoped to an isolated lab. Admission requires an operator-allowlisted digest and Restricted Pod Security. Network policy starts with default deny. Service identities use scoped credential files. Studio's inventory adapter can list Deployments in its release namespace. Keep policy parameters and Pod deployment permissions with the deployment authority. The [threat model and runbooks](docs/production/operations.md) track gates for registry signatures, untrusted code, external secret management and production use.

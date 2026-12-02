@@ -1,4 +1,5 @@
 profile: lab
+maintenance: false
 images: {}
 imagePullPolicy: IfNotPresent
 identityPrefix: ump-

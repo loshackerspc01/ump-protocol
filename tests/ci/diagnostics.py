@@ -11,6 +11,8 @@ CHECKPOINTS = (
     "Cognitive Core completed and verified the synthetic request",
     "The three-replica JetStream stream reported a leader before fault injection.",
     "Workflow and artifact survived PostgreSQL and object storage pod restart.",
+    "The metrics-backed CPU HPA reached two ready replicas within its configured bound.",
+    "Encrypted PostgreSQL and artifact backup restored and verified in a separate namespace.",
     "Helm install, upgrade, rollback and PVC retention verified.",
     "Artifact Store rejected the corrupted bytes",
     "Corruption rejected before the dependent task was admitted",
@@ -26,7 +28,7 @@ FAILURE = re.compile(r"^(AssertionError|TimeoutError|ConnectionError|RuntimeErro
 DOCKER_FAILURE = re.compile(r"(no space left on device|address already in use|unhealthy|failed to solve)", re.I)
 INFRA_FAILURE = re.compile(
     r"^Infrastructure failed at (?:node-start|node-registration|image-build|image-import|namespace-setup|"
-    r"helm-install|admission|workflow|browser|broker-leadership|workload-recovery|storage-recovery|scale|helm-rollback)\.$"
+    r"helm-install|admission|workflow|browser|broker-leadership|workload-recovery|storage-recovery|scale|helm-rollback|autoscaling|backup|restore)\.$"
 )
 ESCAPE_CODES = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 

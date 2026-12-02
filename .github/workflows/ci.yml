@@ -66,6 +66,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Verify the Kubernetes lab, workload recovery, and Chromium
         env:
+          UMP_INFRA_HPA: '1'
           UMP_INFRA_PROOF_DIR: ${{ runner.temp }}/ump-infrastructure-proof
         run: sh tests/ci/run-audited.sh infrastructure "${RUNNER_TEMP}/ump-ci-evidence"
       - name: Preserve redacted diagnostics on failure

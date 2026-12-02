@@ -1,3 +1,4 @@
+{{- if not .Values.maintenance }}
 {{- $root := . }}
 {{- $db := "/run/ump/database" }}
 {{- $auth := "/run/ump/auth" }}
@@ -149,4 +150,5 @@ spec:
   behavior:
     scaleDown:
       stabilizationWindowSeconds: 300
+{{- end }}
 {{- end }}
