@@ -23,9 +23,11 @@ jobs:
             minutes: 18
           - suite: studio
             minutes: 22
+          - suite: release-tools
+            minutes: 6
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - name: Run the Compose regression suite
+      - name: Run the container regression suite
         env:
           UMP_CI_SUITE: ${{ matrix.suite }}
           UMP_CI_EVIDENCE: ${{ runner.temp }}/ump-ci-evidence
