@@ -50,7 +50,8 @@ compose exec -T echo python -m distributed.probes acl
 compose exec -T echo python -m distributed.probes invalid
 
 compose stop outbox-dispatcher
-outbox=$(scenario create durable-outbox 50)
+# Keep the workflow budget separate from the lifetime of the single recovered attempt.
+outbox=$(scenario create durable-outbox 60 180)
 scenario state "$outbox" DISPATCHED
 pending_rows=$(query -v workflow="$outbox" <<'SQL'
 SELECT count(*) FROM distributed.outbox
@@ -70,7 +71,7 @@ SQL
 [ "$pending_rows" -eq 1 ]
 printf '%s\n' "Pending command survived PostgreSQL and JetStream restart"
 compose stop registry
-compose start outbox-dispatcher
+compose up -d --no-deps --wait --wait-timeout 30 outbox-dispatcher
 scenario completed "$outbox" durable-outbox
 compose start registry
 compose up -d --wait --wait-timeout 60 registry

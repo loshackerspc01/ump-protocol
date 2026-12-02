@@ -8,8 +8,9 @@ from services.distributed.auth import artifacts
 from services.distributed.wire import digest
 
 
-def create(payload, timeout="25"):
-    doc = definition([task("echo", "echo", payload={"text": payload}, timeout=int(timeout))])
+def create(payload, timeout="25", workflow_timeout="60"):
+    doc = definition([task("echo", "echo", payload={"text": payload}, timeout=int(timeout))],
+                     timeout=int(workflow_timeout))
     if payload in {"await-corruption", "restart-first"}:
         doc["tasks"][0]["payload"]["text"] = f"{payload}:{doc['workflow_id']}"
     if payload == "await-corruption":
