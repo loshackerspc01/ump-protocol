@@ -24,6 +24,14 @@ El 2 de diciembre se escanearon las referencias efectivas para Linux ARM64 con T
 
 SHA-256 de los reportes JSON de escaneo, `3bfb7d1d8c37a7ed6686467c471ec83af286de831e2dd4adbe9588a1f057926f` para PostgreSQL y `5b60875485ebc81f42f271d8a7466a1539fbb7b3ac90bdb97bb5aefd1f097b83` para K3s. El escaneo local de secretos se ejecutó sobre el árbol de preparación durante la auditoría. Arquitecturas adicionales, dependencias altas y alcance operativo siguen pendientes de decisión.
 
+## Remediaciones de la consolidación local
+
+El 2 de diciembre se construyó y escaneó la imagen derivada de PostgreSQL en Linux ARM64. El entrypoint de UMP siempre corre como UID 999. La capa local ya no contiene `gosu`, usado en la rama root del entrypoint oficial, ni GnuPG y su dependencia SQLite, que no intervienen en la ejecución de UMP. Conserva PostgreSQL 17.12 sobre Bookworm y sus colaciones. El nuevo escaneo con la misma base de Trivy registró 111 altas y dos críticas clasificadas por paquete. Desaparecieron `CVE-2025-68121` y `CVE-2025-7458`. Los avisos restantes corresponden a libxml2 y a la coincidencia de zlib cuyo MiniZip no se compila en Bookworm. [Dockerfile](../../infrastructure/docker/postgres.Dockerfile) · [Debian libxml2](https://security-tracker.debian.org/tracker/CVE-2026-6653) · [Debian MiniZip](https://security-tracker.debian.org/tracker/CVE-2023-45853).
+
+Imagen local escaneada `sha256:ab80abef8bdf501536374c2c86ec9fa54672a8523a0106a89a19d6830714518d`. SHA-256 del JSON `8adf1f2bf961e9409f5fac0bba8e342ce8f92aa1e8e2141dbb3a261f6dcb0274`. PostgreSQL enlaza libxml2. La aplicación usa contratos JSON y el servidor queda en redes internas del proyecto local. Este alcance reduce la exposición y exige seguimiento del paquete enlazado antes de aprobar producción.
+
+El laboratorio fija K3s 1.36.6 con el digest ARM64 ya evaluado en la auditoría previa. Ese escaneo registró 18 altas y conservó `CVE-2026-135388` en Pion DTLS. La coincidencia de gRPC en el shim del pin anterior ya no aparece. Falta resolver el alcance de Pion o validar un digest corregido. [Pin del laboratorio](../../infrastructure/kubernetes/lab/images.env) · [Aviso de Pion](https://github.com/pion/dtls/security/advisories/GHSA-7c2r-jhm9-43vf).
+
 ## Límites de confianza de IA y Factory
 
 Cognitive valida estructuralmente propuestas, permisos, presupuesto y resultados antes de delegar. Documentos y memoria se tratan como datos. La configuración de desarrollo usa identidades separadas y el constructor de Factory se limita a la receta fija. Validación, aprobación y despliegue conservan autoridades distintas. La evidencia cubre suciedad de entradas y autorización de escenarios existentes. Pruebas exhaustivas de exfiltración, envenenamiento, delegación recursiva y aislamiento de candidatos requerirán sus condiciones objetivo. Adaptive verifica calidad y alcance del holdout antes de promoción. Studio conserva sesiones, CSRF, control de origen y aislamiento por propietario.

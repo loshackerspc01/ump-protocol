@@ -16,7 +16,7 @@ The script builds and imports digest-pinned UMP images, creates a namespace and 
 | UMP Production | Design under review | Independent nodes, HA data services, verified images and exercised release, failover and restore policies required |
 | UMP Federated | Phase 7 direct mTLS profile | Two and three Compose authorities exercised on one engine. Kubernetes federation and physical separation remain pending |
 
-The chart supports Kubernetes 1.35–1.36. The lab pins K3s 1.35. Confirm CNI policy enforcement and current compatibility before any cluster upgrade. [K3s networking](https://docs.k3s.io/networking/networking-services) · [Kubernetes Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/)
+The chart targets Kubernetes 1.35–1.36. The lab pins K3s 1.36.6. Confirm CNI policy enforcement and current compatibility before any cluster upgrade. [K3s networking](https://docs.k3s.io/networking/networking-services) · [Kubernetes Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/)
 
 ## Topology
 
