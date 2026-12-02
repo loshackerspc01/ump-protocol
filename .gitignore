@@ -1,7 +1,12 @@
 __pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 *.py[cod]
 .venv/
 *.egg-info/
+node_modules/
+.DS_Store
 dist/
 build/
 .env

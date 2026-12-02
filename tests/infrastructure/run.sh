@@ -51,7 +51,10 @@ docker run -d --name "$node" --hostname "$node" --privileged --tmpfs /run --tmpf
 attempt=0
 until kubectl get --raw=/readyz >/dev/null 2>&1; do
     attempt=$((attempt + 1))
-    [ "$attempt" -lt 60 ] || { docker logs --tail 40 "$node" >&2; exit 1; }
+    if [ "$(docker inspect --format '{{.State.Running}}' "$node")" != true ] || [ "$attempt" -ge 60 ]; then
+        docker logs --tail 40 "$node" >&2
+        exit 1
+    fi
     sleep 2
 done
 stage=node-registration

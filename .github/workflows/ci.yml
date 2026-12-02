@@ -31,6 +31,7 @@ jobs:
         env:
           UMP_CI_SUITE: ${{ matrix.suite }}
           UMP_CI_EVIDENCE: ${{ runner.temp }}/ump-ci-evidence
+          UMP_STUDIO_COLD_BUILD: ${{ matrix.suite == 'studio' && '1' || '0' }}
         run: sh tests/ci/run-audited.sh "$UMP_CI_SUITE" "$UMP_CI_EVIDENCE"
       - name: Preserve redacted diagnostics on failure
         if: failure()

@@ -3,7 +3,7 @@
 import json
 import sys
 
-from examples.distributed_demo import definition, expect, register, result, runtime, status, submit, task, terminal, wait_for
+from examples.distributed_demo import definition, expect, register, result, status, submit, task, terminal, wait_for
 from services.distributed.auth import artifacts
 from services.distributed.wire import digest
 

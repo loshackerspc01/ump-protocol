@@ -3,26 +3,53 @@
 set -efu
 umask 077
 cd -P "$(dirname "$0")"
-project=ump-local
+project=${UMP_LOCAL_PROJECT:-ump-local}
 state="$PWD/.ump-local"
+case "$project" in [a-z0-9]*) ;; *) printf '%s\n' 'UMP: Invalid Compose project name.' >&2; exit 1 ;; esac
+case "$project" in *[!a-z0-9_-]*) printf '%s\n' 'UMP: Invalid Compose project name.' >&2; exit 1 ;; esac
+if [ "$project" != ump-local ]; then state="$state/projects/$project"; fi
 plan="$state/networks.json"
 action=${1:-help}
 
 die() { printf 'UMP: %s\n' "$*" >&2; exit 1; }
 case "$action" in
-    help|-h|--help) printf '%s\n' 'Usage: ./ump doctor|start|status|stop|restart|logs [service]|open'; exit 0 ;;
-    doctor|start|status|stop|restart|logs|open) ;;
+    help|-h|--help)
+        printf '%s\n' 'Usage: ./ump {doctor|status|stop|open|test|version}' \
+            '             {start|restart} [--profile studio|ai|full]' \
+            '             logs [service] | cleanup [--dry-run]'
+        exit 0
+        ;;
+    doctor|start|status|stop|restart|logs|open|test|version|cleanup) ;;
     *) die "Unknown command: $action. Run ./ump help." ;;
 esac
-if [ "$action" = logs ]; then
-    [ "$#" -le 2 ] || die 'Specify at most one service.'
-    case "${2:-}" in -*|*[!a-z0-9_-]*) die 'Invalid service name.' ;; esac
-else
-    [ "$#" -eq 1 ] || die 'This command takes no arguments.'
+requested_profile=
+case "$action" in
+    start|restart)
+        case $# in
+            1) ;;
+            3) [ "$2" = --profile ] || die 'Use --profile studio, ai or full.'
+               case "$3" in studio|ai|full) requested_profile=$3 ;; *) die 'Unknown local profile.' ;; esac ;;
+            *) die 'Use --profile studio, ai or full.' ;;
+        esac
+        ;;
+    logs)
+        [ "$#" -le 2 ] || die 'Specify at most one service.'
+        case "${2:-}" in -*|*[!a-z0-9_-]*) die 'Invalid service name.' ;; esac
+        ;;
+    cleanup) [ "$#" -eq 1 ] || { [ "$#" -eq 2 ] && [ "$2" = --dry-run ]; } || die 'Use cleanup --dry-run.' ;;
+    *) [ "$#" -eq 1 ] || die 'This command takes no arguments.' ;;
+esac
+if [ "$action" = version ]; then
+    git log -1 --format='UMP reference %H'
+    exit 0
 fi
 
-export UMP_STUDIO_FACTORY=1 UMP_STUDIO_COGNITIVE=1 UMP_STUDIO_ADAPTIVE=1 UMP_COGNITIVE_FACTORY=1
 export COMPOSE_PARALLEL_LIMIT=2
+saved_profile=full
+if [ -f "$state/profile" ]; then saved_profile=$(cat "$state/profile"); fi
+case "$saved_profile" in studio|ai|full) ;; *) die 'Saved local profile is invalid.' ;; esac
+profile=$saved_profile
+target_profile=${requested_profile:-$saved_profile}
 saved_pool=
 saved_port=
 if [ -f "$state/pool" ]; then saved_pool=$(cat "$state/pool"); fi
@@ -43,10 +70,24 @@ engine=$(docker info --format '{{.ID}}')
 [ -n "$engine" ] || die 'Docker Engine is unavailable.'
 
 compose() {
+    cognitive=0
+    factory=0
     if [ -f "$plan" ]; then set -- -f "$plan" "$@"; fi
-    docker compose -p "$project" -f compose.yaml -f compose.distributed.yaml -f compose.factory.yaml \
-        -f compose.cognitive.yaml -f compose.adaptive.yaml -f compose.studio.yaml \
-        --profile factory --profile cognitive --profile adaptive --profile studio "$@"
+    set -- -f compose.studio.yaml --profile studio "$@"
+    case "$profile" in
+        ai)
+            cognitive=1
+            set -- -f compose.cognitive.yaml --profile cognitive "$@"
+            ;;
+        full)
+            cognitive=1
+            factory=1
+            set -- -f compose.factory.yaml -f compose.cognitive.yaml -f compose.adaptive.yaml \
+                --profile factory --profile cognitive --profile adaptive "$@"
+            ;;
+    esac
+    UMP_STUDIO_FACTORY=$factory UMP_STUDIO_COGNITIVE=$cognitive UMP_STUDIO_ADAPTIVE=$factory UMP_COGNITIVE_FACTORY=$factory \
+        docker compose -p "$project" -f compose.yaml -f compose.distributed.yaml "$@"
 }
 
 managed_workers() {
@@ -56,11 +97,13 @@ managed_workers() {
 check_owner() {
     if [ -f "$state/engine" ]; then
         [ "$(cat "$state/engine")" = "$engine" ] || die 'This checkout is registered with a different Docker engine.'
-        containers=$(docker ps -aq --filter "label=com.docker.compose.project=$project")
-        for container in $containers; do
-            workdir=$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$container")
-            [ "$workdir" = "$PWD" ] || die "Project $project belongs to another checkout."
-        done
+        workdirs=$(docker ps -a --filter "label=com.docker.compose.project=$project" \
+            --format '{{with .Label "com.docker.compose.project.working_dir"}}{{.}}{{else}}<missing>{{end}}')
+        if [ -n "$workdirs" ]; then
+            printf '%s\n' "$workdirs" | while IFS= read -r workdir; do
+                [ "$workdir" = "$PWD" ] || die "Project $project belongs to another checkout."
+            done
+        fi
     else
         containers=$(docker ps -aq --filter "label=com.docker.compose.project=$project")
         volumes=$(docker volume ls -q --filter "label=com.docker.compose.project=$project")
@@ -112,17 +155,23 @@ check_github() {
 }
 
 start_stack() {
-    plan_networks
     mv "$tmp/networks.json" "$plan"
     printf '%s\n' "$engine" >"$state/engine"
     printf '%s\n' "$pool" >"$state/pool"
     printf '%s\n' "$UMP_STUDIO_PORT" >"$state/port"
+    printf '%s\n' "$profile" >"$state/profile"
     compose up --build -d --wait --wait-timeout 180
-    if [ ! -e "$state/sample-manifests" ]; then
-        compose run --rm --no-deps -T tools python examples/cognitive_demo.py bootstrap factory
-        touch "$state/sample-manifests"
+    marker="$state/sample-manifests-$profile"
+    if [ "$profile" = full ]; then marker="$state/sample-manifests"; fi
+    if [ ! -e "$marker" ]; then
+        case "$profile" in
+            studio) compose run --rm --no-deps -T tools python examples/distributed_demo.py register ;;
+            ai) compose run --rm --no-deps -T tools python examples/cognitive_demo.py bootstrap ;;
+            full) compose run --rm --no-deps -T tools python examples/cognitive_demo.py bootstrap factory ;;
+        esac
+        touch "$marker"
     fi
-    if [ -f "$state/paused-workers" ]; then
+    if [ "$profile" = full ] && [ -f "$state/paused-workers" ]; then
         available=$(managed_workers -a)
         for worker in $(cat "$state/paused-workers"); do
             if printf '%s\n' "$available" | grep -Fxq "$worker"; then docker start "$worker" >/dev/null; fi
@@ -142,6 +191,7 @@ stop_stack() {
 }
 
 case "$action" in
+    test) exec sh tests/release/run.sh ;;
     start|stop|restart)
         mkdir -p "$state"
         mkdir "$state/lock" 2>/dev/null || die 'Another local administration command is running.'
@@ -160,17 +210,30 @@ case "$action" in
         printf 'Private subnets available in %s.\n' "$pool"
         check_github
         ;;
-    start) start_stack ;;
+    start|restart)
+        profile=$target_profile
+        plan_networks
+        if [ -f "$plan" ] && { [ "$action" = restart ] || [ "$target_profile" != "$saved_profile" ]; }; then
+            profile=$saved_profile
+            stop_stack
+            profile=$target_profile
+        fi
+        start_stack
+        ;;
     status)
+        printf 'Profile: %s\n' "$profile"
         compose ps --all
         docker ps -a --filter "label=org.ump.project=$project" --filter label=org.ump.service \
             --format '{{.Names}}  {{.Status}}'
         if studio_url=$(get_url 2>/dev/null); then printf 'Studio operativo: %s\n' "$studio_url"; fi
         ;;
     stop) if [ -f "$plan" ]; then stop_stack; fi ;;
-    restart)
-        if [ -f "$plan" ]; then stop_stack; fi
-        start_stack
+    cleanup)
+        printf 'Dry run for %s. These resources are retained.\n' "$project"
+        docker ps -a --filter "label=com.docker.compose.project=$project" --format 'container {{.ID}} {{.Names}} {{.Status}}'
+        docker ps -a --filter "label=org.ump.project=$project" --format 'factory container {{.ID}} {{.Names}} {{.Status}}'
+        docker volume ls --filter "label=com.docker.compose.project=$project" --format 'volume {{.Name}}'
+        docker network ls --filter "label=com.docker.compose.project=$project" --format 'network {{.ID}} {{.Name}}'
         ;;
     logs) shift; compose logs --no-color --tail 100 "$@" ;;
     open)

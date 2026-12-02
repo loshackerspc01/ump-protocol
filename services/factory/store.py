@@ -1,7 +1,6 @@
 """Durable evidence, audit events and shared admission predicates."""
 
 from fastapi import HTTPException
-from psycopg.types.json import Jsonb
 
 from services.common import secret
 from services.contracts import check
