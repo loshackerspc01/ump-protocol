@@ -28,7 +28,7 @@ FAILURE = re.compile(r"^(AssertionError|TimeoutError|ConnectionError|RuntimeErro
 DOCKER_FAILURE = re.compile(r"(no space left on device|address already in use|unhealthy|failed to solve)", re.I)
 INFRA_FAILURE = re.compile(
     r"^Infrastructure failed at (?:node-start|node-registration|image-build|image-import|namespace-setup|"
-    r"helm-install|admission|workflow|benchmark-single|browser|broker-leadership|workload-recovery|storage-recovery|scale|helm-rollback|autoscaling|backup|restore)\.$"
+    r"helm-render|helm-install|admission|workflow|benchmark-single|browser|broker-leadership|workload-recovery|storage-recovery|scale|helm-rollback|autoscaling|backup|restore)\.$"
 )
 ESCAPE_CODES = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 

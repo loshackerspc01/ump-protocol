@@ -122,9 +122,13 @@ components:
 observability:
   kubeApiCIDRs: ["$service_ip/32", "$control_ip/32"]
 EOF
+stage=helm-render
+kube_version=$(kubectl get --raw=/version | docker run --rm -i --network none \
+    --entrypoint python "$image_base-app:lab" -c 'import json, sys; print(json.load(sys.stdin)["gitVersion"])')
+helm lint /source/infrastructure/helm/ump --kube-version "$kube_version" -f /lab/values.yaml
+helm template ump /source/infrastructure/helm/ump --kube-version "$kube_version" \
+    -n "$namespace" -f /lab/values.yaml >"$proof/rendered.yaml"
 stage=helm-install
-helm lint /source/infrastructure/helm/ump -f /lab/values.yaml
-helm template ump /source/infrastructure/helm/ump -n "$namespace" -f /lab/values.yaml >"$proof/rendered.yaml"
 helm upgrade --install ump /source/infrastructure/helm/ump -n "$namespace" -f /lab/values.yaml
 ready 1
 client_pod
