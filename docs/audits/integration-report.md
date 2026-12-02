@@ -37,3 +37,7 @@ El 1 de diciembre se recuperaron los tres renders oficiales de 1440 × 960 media
 - Capturas y axe del commit base. [Federación](https://github.com/loshackerspc01/ump-protocol/actions/runs/46787765456/artifacts/15559474177) · [Inventario Kubernetes](https://github.com/loshackerspc01/ump-protocol/actions/runs/46787765456/artifacts/15561445319).
 
 Los tres frames son referencias de demo. Las capturas adaptables, ejecución, federación e infraestructura se contrastaron con las pruebas de comportamiento correspondientes. Las capturas archivadas conservan su fase de origen. Lee el [informe de Studio](../architecture/studio.md) y el [runner Playwright](../../tests/studio/run.sh).
+
+## Verificación del endurecimiento
+
+La suite de administración agrega comprobaciones de propiedad, selección de overlays y dry run sin socket Docker. Studio conserva la regresión de Chromium y CI construye sin caché para un proyecto desechable. Los resultados de cada SHA se conservan en el [PR #10](https://github.com/loshackerspc01/ump-protocol/pull/10). La evidencia de laboratorio distingue Linux CI y Docker Desktop ARM64. [Limpieza](final-cleanup-report.md).

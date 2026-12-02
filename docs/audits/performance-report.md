@@ -14,3 +14,7 @@ Medido el 1 de diciembre de 2026 en `588231e`, con K3s 1.35.10 en un solo nodo, 
 El HPA alcanzó dos réplicas listas en 19 s. El workflow interrumpido recuperó su segundo intento en 23 s. Una muestra del contenedor K3s registró 44.40 % de CPU y 2.046 GiB de memoria. Los contadores del contenedor indicaron 59.4 MB recibidos, 437 kB enviados y 1.91 GB escritos. Las PVC de origen solicitaron 7 GiB.
 
 La muestra de Compose se ejecutó el 2 de diciembre sobre el mismo commit. Cada runner genera JSON para las comparaciones. Quedan por medir ráfagas, saturación sostenida, p99 estable, GPU y coste real de inferencia, arranques, builds, consumo por workload y rendimiento con hosts independientes. [Runner reproducible](../../tests/infrastructure/run.sh) · [Benchmark Compose](../../tests/infrastructure/compose-benchmark.sh) · [Mediciones anteriores](../production/verification.md#resultados-reproducidos).
+
+## Administración local
+
+Sobre el mismo proyecto de 30 contenedores, tres pares de muestras de `./ump status` en el Mac midieron 2,20, 1,99 y 1,88 s antes. La consulta por instantánea de etiquetas registró 1,09, 0,90 y 1,03 s después. La comparación mide el CLI de diagnóstico. [Administración](../operations/maintenance.md) · [Inventario](resource-cleanup-inventory.md).

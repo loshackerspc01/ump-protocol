@@ -15,6 +15,7 @@ La inspección estática de los archivos Python en contenedor y la búsqueda de 
 | Dependencias fijadas | Python 25 y 30 por lockfile, npm 99 entradas | Igual. Se analizaron requisitos directos y transitivos. |
 | Contenedores, volúmenes y redes de la instalación principal | 30, 47 y 17 | La limpieza de imágenes prueba dejó intacta la instalación activa. |
 | Imágenes de pruebas retiradas | Dos referencias verificadas | Espacio libre APFS igual inmediatamente después. Las capas pueden estar compartidas. |
+| Mediana de `./ump status` | 1,99 s | 1,03 s en tres pares de muestras sobre el mismo proyecto. |
 | CPU, memoria y tiempos | Muestras del despliegue anterior y de esta revisión | Los tiempos de instalación nueva se reportan separados de arranques previos con caché. |
 | Vulnerabilidades críticas y altas aplicables | Alcance de PostgreSQL y K3s abierto | El recuento de aplicabilidad total sigue pendiente. |
 | Pruebas | Ambos CI de la base aprobaron 10/10 | Cada ejecución posterior figura con su commit y entorno. |

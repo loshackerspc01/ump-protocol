@@ -21,3 +21,5 @@ Los requisitos que pasen a una futura especificación normativa deben usar térm
 | Go, Rust, Java, C# | SDK y pruebas independientes pendientes |
 
 Las pruebas de referencia son internas. El runner portable de conformidad, checksums de reportes, evaluación de terceros y el workflow de cuatro lenguajes quedan pendientes. [Catálogo de esquemas](../../spec/schemas/) · [Binding HTTP](../../spec/transport/HTTP-0.1.md) · [Binding JetStream](../../spec/transport/JetStream-0.2.md) · [Perfil Federación](../../spec/UMP-0.7.md) · [Auditoría 0.9](../conformance/prerequisite-audit.md).
+
+La limpieza preserva los esquemas, rutas de validación y clientes de referencia. Los ensayos de comunicación ejecutan los perfiles existentes. La interoperabilidad independiente y los vectores portables de 0.9 siguen pendientes para el lanzamiento. [Decisión de producción](final-cleanup-report.md).
