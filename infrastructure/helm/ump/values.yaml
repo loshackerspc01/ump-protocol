@@ -1,0 +1,27 @@
+profile: lab
+maintenance: false
+images: {}
+imagePullPolicy: IfNotPresent
+identityPrefix: ump-
+storageClass: local-path
+replicas:
+  runtime: 2
+  registry: 2
+  orchestrator: 2
+  dispatcher: 2
+  workers: 1
+data:
+  natsReplicas: 3
+  postgres: 2Gi
+  jetstream: 1Gi
+  artifacts: 2Gi
+components:
+  testWorker: false
+  cognitive: true
+  studio: true
+autoscaling:
+  enabled: false
+  maxReplicas: 4
+  cpuTarget: 70
+observability:
+  kubeApiCIDRs: []

@@ -15,7 +15,10 @@ RUN install -d -m 0700 -o 999 -g 999 \
     /run/ump/factory /run/ump/builder /run/ump/validator /run/ump/policy /run/ump/controller /run/ump/operators /run/ump/approval \
     /run/ump/cognitive /run/ump/cognitive-test /run/ump/external /run/ump/cognitive-reporter \
     /run/ump/adaptive /run/ump/adaptive-validator /run/ump/adaptive-policy /run/ump/adaptive-test /run/ump/adaptive-analyzer /run/ump/experiment /run/ump/adaptive-evidence \
-    /run/ump/studio /run/ump/studio-test
+    /run/ump/studio /run/ump/studio-test \
+    /run/ump/federation /run/ump/federation-admin /run/ump/federation-read \
+    /run/ump/fed-proxy-classifier /run/ump/fed-proxy-analyzer /run/ump/fed-export-classifier /run/ump/fed-export-analyzer \
+    && install -d -m 0755 -o 999 -g 999 /run/federation
 COPY infrastructure/docker/phase2/init_mesh.py /app/
 USER 999:999
 CMD ["python", "init_mesh.py"]
@@ -45,6 +48,7 @@ COPY infrastructure/docker/phase3/ /app/phase3/
 COPY infrastructure/docker/phase4/ /app/phase4/
 COPY infrastructure/docker/phase5/ /app/phase5/
 COPY infrastructure/docker/phase6/ /app/phase6/
+COPY infrastructure/docker/phase7/ /app/phase7/
 COPY templates/factory/ /app/templates/factory/
 USER 999:999
 

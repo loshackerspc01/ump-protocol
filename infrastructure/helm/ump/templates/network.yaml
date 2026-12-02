@@ -1,0 +1,101 @@
+{{- $root := . }}
+{{- $flows := dict
+    "postgres" (dict "port" 5432 "from" (list "migrate" "runtime" "registry" "artifact-store" "orchestrator" "outbox-dispatcher" "cognitive" "studio-api"))
+    "nats" (dict "port" 4222 "from" (list "bus-init" "orchestrator" "outbox-dispatcher" "extractor" "analyzer" "classifier" "aggregator" "echo" "integration"))
+    "object-storage" (dict "port" 3900 "from" (list "artifact-store" "recovery"))
+    "registry" (dict "port" 8080 "from" (list "runtime" "orchestrator" "cognitive" "studio-api" "integration"))
+    "runtime" (dict "port" 8080 "from" (list "cognitive" "studio-api" "integration"))
+    "artifact-store" (dict "port" 8080 "from" (list "orchestrator" "extractor" "analyzer" "classifier" "aggregator" "echo" "cognitive" "studio-api" "integration"))
+    "cognitive" (dict "port" 8080 "from" (list "studio-api" "integration"))
+    "studio-api" (dict "port" 8080 "from" (list "studio-web"))
+    "studio-web" (dict "port" 8080 "from" (list "integration"))
+    "infrastructure-api" (dict "port" 8080 "from" (list "studio-api"))
+}}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: default-deny}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: ump-dns}
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/part-of: ump}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
+{{- range $target, $flow := $flows }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: {{ $target }}-ingress}
+spec:
+  podSelector:
+    matchLabels: {{- include "ump.labels" (dict "root" $root "name" $target) | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/part-of: ump, app.kubernetes.io/instance: {{ $root.Release.Name }}}
+            matchExpressions:
+              - {key: app.kubernetes.io/component, operator: In, values: {{ toJson $flow.from }}}
+      ports: [{protocol: TCP, port: {{ $flow.port }}}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: to-{{ $target }}}
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/part-of: ump, app.kubernetes.io/instance: {{ $root.Release.Name }}}
+    matchExpressions:
+      - {key: app.kubernetes.io/component, operator: In, values: {{ toJson $flow.from }}}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: {{- include "ump.labels" (dict "root" $root "name" $target) | nindent 14 }}
+      ports: [{protocol: TCP, port: {{ $flow.port }}}]
+{{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: nats-routes}
+spec:
+  podSelector:
+    matchLabels: {{- include "ump.labels" (dict "root" . "name" "nats") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {{- include "ump.labels" (dict "root" . "name" "nats") | nindent 14 }}
+      ports: [{protocol: TCP, port: 6222}]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: {{- include "ump.labels" (dict "root" . "name" "nats") | nindent 14 }}
+      ports: [{protocol: TCP, port: 6222}]
+{{- if .Values.observability.kubeApiCIDRs }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: read-kubernetes}
+spec:
+  podSelector:
+    matchLabels: {{- include "ump.labels" (dict "root" . "name" "infrastructure-api") | nindent 6 }}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        {{- range .Values.observability.kubeApiCIDRs }}
+        - ipBlock: {cidr: {{ . | quote }}}
+        {{- end }}
+      ports: [{protocol: TCP, port: 443}, {protocol: TCP, port: 6443}]
+{{- end }}

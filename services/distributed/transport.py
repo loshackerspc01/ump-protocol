@@ -93,7 +93,11 @@ async def configure():
     await transport.connect()
     try:
         js = transport.js
+        replicas = int(os.environ.get("UMP_NATS_REPLICAS", "1"))
+        if replicas not in (1, 3):
+            raise ValueError("The reference supports one or three JetStream replicas")
         config = api.StreamConfig(
+            num_replicas=replicas,
             name=STREAM, subjects=["ump.command.>", "ump.result.*", "ump.health.*", "ump.event.>", "ump.dead.>"],
             storage=api.StorageType.FILE, max_age=timedelta(days=2).total_seconds(),
             max_bytes=96 * 1024 * 1024, discard=api.DiscardPolicy.NEW,
@@ -115,6 +119,10 @@ async def configure():
         if os.environ.get("UMP_ADAPTIVE") == "1":
             consumers["adaptive"] = "ump.event.adaptive.wake"
             consumers["adaptive-analyzer"] = task_subject("adaptive-analyzer", "0.2.0")
+        if os.environ.get("UMP_FEDERATION") == "1":
+            consumers |= {name: task_subject(name, "0.2.0") for name in (
+                "fed-proxy-classifier", "fed-proxy-analyzer", "fed-export-classifier", "fed-export-analyzer"
+            )}
         for name, subject in consumers.items():
             await js.add_consumer(STREAM, config=api.ConsumerConfig(
                 durable_name=name, filter_subject=subject, ack_policy=api.AckPolicy.EXPLICIT,

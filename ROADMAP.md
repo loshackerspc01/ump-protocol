@@ -26,4 +26,12 @@ The optional 0.6 reference brings Registry and owner-scoped topology, workflow, 
 
 ## 7. Distributed Federation
 
-Extend Studio's local instance descriptor for authenticated remote discovery, cross-instance data transfer, trust policy and federated workflow views. Each connection requires explicit configuration and authorized identity.
+The optional 0.7 reference adds explicit peer identity, mTLS, scoped catalogs, durable delegated execution and artifact verification. Studio shows observed topology and owner-scoped execution lineage. See the [Federation delivery report](docs/architecture/distributed-federation.md) for verified boundaries and outstanding scenarios.
+
+## 8. Production Infrastructure
+
+The optional Helm lab provides replicated UMP processes, a three-replica JetStream stream, retained PostgreSQL and artifact volumes, restricted admission and a live Studio deployment inventory. See the [verification matrix](docs/production/verification.md) for the gates on signed promotion, HA data, autoscaling, GitOps, physical failure domains and measured cost.
+
+## 9. Protocol conformance and multi-language SDK
+
+Extract neutral versioned fixtures, positive and negative cases, transport bindings and version negotiation from the current contracts. Validate independent implementations against the [compatibility matrix](spec/UMP-0.8.md).

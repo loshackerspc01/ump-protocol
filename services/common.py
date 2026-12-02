@@ -63,6 +63,10 @@ async def read_document(request: Request) -> dict:
 def api(title: str, **kwargs) -> FastAPI:
     app = FastAPI(title=title, docs_url=None, redoc_url=None, openapi_url=None, **kwargs)
 
+    @app.get("/livez")
+    async def live():
+        return {"status": "ok"}
+
     @app.exception_handler(ContractError)
     async def invalid_document(request: Request, exc: ContractError):
         return JSONResponse({"detail": str(exc)}, status_code=422)

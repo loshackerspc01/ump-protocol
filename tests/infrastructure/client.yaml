@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: integration
+  labels:
+    app.kubernetes.io/part-of: ump
+    app.kubernetes.io/instance: ump
+    app.kubernetes.io/component: integration
+spec:
+  automountServiceAccountToken: false
+  restartPolicy: Never
+  securityContext: {runAsNonRoot: true, runAsUser: 999, runAsGroup: 999, fsGroup: 999, seccompProfile: {type: RuntimeDefault}}
+  containers:
+    - name: integration
+      image: APP_IMAGE
+      imagePullPolicy: Never
+      command: [python, -c, "import threading; threading.Event().wait()"]
+      securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+      resources: {requests: {cpu: 40m, memory: 40Mi}, limits: {cpu: "1", memory: 320Mi}}
+      volumeMounts:
+        - {name: client, mountPath: /run/ump/identity, readOnly: true}
+        - {name: registration, mountPath: /run/ump/registration, readOnly: true}
+        - {name: cognitive, mountPath: /run/ump/cognitive-test, readOnly: true}
+  volumes:
+    - name: client
+      secret: {secretName: ump-client, defaultMode: 288}
+    - name: registration
+      secret: {secretName: ump-registration, defaultMode: 288}
+    - name: cognitive
+      secret: {secretName: ump-cognitive-test, defaultMode: 288}

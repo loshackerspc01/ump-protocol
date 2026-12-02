@@ -1,0 +1,128 @@
+{{- $root := . }}
+{{- $postgres := dict "/run/ump/admin" "postgres-admin" "/run/ump/runtime" "runtime-db" "/run/ump/registry" "registry-db" }}
+{{- range $name, $config := dict
+    "postgres" (dict "image" .Values.images.postgres "secrets" $postgres "port" 5432 "replicas" 1 "size" .Values.data.postgres "path" "/var/lib/postgresql/data")
+    "object-storage" (dict "image" .Values.images.garage "secrets" (dict "/run/ump/object" "object") "port" 3900 "replicas" 1 "size" .Values.data.artifacts "path" "/data")
+    "nats" (dict "image" .Values.images.nats "secrets" (dict "/run/ump/broker" "broker") "port" 4222 "replicas" .Values.data.natsReplicas "size" .Values.data.jetstream "path" "/data")
+}}
+{{- $labels := include "ump.labels" (dict "root" $root "name" $name) }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: {{- $labels | nindent 4 }}
+spec:
+  selector: {{- $labels | nindent 4 }}
+  ports: [{name: client, port: {{ $config.port }}, targetPort: client}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}-peers
+  labels: {{- $labels | nindent 4 }}
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector: {{- $labels | nindent 4 }}
+  {{- if eq $name "nats" }}
+  ports: [{name: route, port: 6222, targetPort: route}]
+  {{- else }}
+  ports: [{name: client, port: {{ $config.port }}, targetPort: client}]
+  {{- end }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  labels: {{- $labels | nindent 4 }}
+spec:
+  serviceName: {{ $name }}-peers
+  podManagementPolicy: Parallel
+  replicas: {{ $config.replicas }}
+  persistentVolumeClaimRetentionPolicy: {whenDeleted: Retain, whenScaled: Retain}
+  selector:
+    matchLabels: {{- $labels | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- $labels | nindent 8 }}
+    spec:
+      serviceAccountName: ump-workload
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45
+      securityContext: {{- include "ump.podSecurity" (dict "uid" 999) | nindent 8 }}
+      {{- if eq $name "nats" }}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {{- $labels | nindent 14 }}
+      {{- end }}
+      containers:
+        - name: {{ $name }}
+          image: {{ $config.image | quote }}
+          imagePullPolicy: {{ $root.Values.imagePullPolicy }}
+          ports:
+            - {name: client, containerPort: {{ $config.port }}}
+          {{- if eq $name "nats" }}
+            - {name: route, containerPort: 6222}
+          command: ["/nats-server"]
+          args: ["-c", "/run/ump/broker/nats.conf", "--name", "$(POD_NAME)"]
+          env:
+            - name: POD_NAME
+              valueFrom: {fieldRef: {fieldPath: metadata.name}}
+          readinessProbe:
+            httpGet: {path: "/healthz", port: 8222}
+            periodSeconds: 3
+          {{- else if eq $name "postgres" }}
+          env:
+            - {name: POSTGRES_DB, value: ump}
+            - {name: POSTGRES_PASSWORD_FILE, value: /run/ump/admin/password}
+            - {name: POSTGRES_INITDB_ARGS, value: "--auth-host=scram-sha-256 --auth-local=peer"}
+            - {name: PGDATA, value: /var/lib/postgresql/data/ump}
+          readinessProbe:
+            exec: {command: [pg_isready, -h, "127.0.0.1", -U, postgres, -d, ump]}
+            periodSeconds: 3
+          {{- else }}
+          readinessProbe:
+            exec: {command: ["/garage", "-c", "/run/ump/object/garage.toml", "status"]}
+            periodSeconds: 3
+          {{- end }}
+          startupProbe:
+            tcpSocket: {port: client}
+            failureThreshold: 90
+            periodSeconds: 3
+          resources: {{- include "ump.resources" . | nindent 12 }}
+          securityContext: {{- include "ump.containerSecurity" . | nindent 12 }}
+          volumeMounts:
+            - {name: data, mountPath: {{ $config.path }}}
+            {{- if eq $name "postgres" }}
+            - {name: socket, mountPath: /var/run/postgresql}
+            {{- end }}
+            {{- include "ump.mounts" $config.secrets | nindent 12 }}
+      volumes:
+        {{- if eq $name "postgres" }}
+        - name: socket
+          emptyDir: {sizeLimit: 8Mi}
+        {{- end }}
+        {{- include "ump.volumes" (dict "root" $root "mounts" $config.secrets) | nindent 8 }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: {{ $root.Values.storageClass | quote }}
+        resources:
+          requests: {storage: {{ $config.size }}}
+{{- end }}
+{{- if eq (int .Values.data.natsReplicas) 3 }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: nats}
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels: {{- include "ump.labels" (dict "root" . "name" "nats") | nindent 6 }}
+{{- end }}

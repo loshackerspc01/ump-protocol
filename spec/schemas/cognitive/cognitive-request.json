@@ -39,7 +39,8 @@
     "analysis_depth": {
       "enum": [
         "standard",
-        "detailed"
+        "detailed",
+        "federated"
       ]
     },
     "allow_provision": {
@@ -66,6 +67,9 @@
     },
     "resource_budget": {
       "$ref": "cognitive-budget.json"
+    },
+    "federation_classification": {
+      "const": "public-synthetic"
     }
   },
   "required": [

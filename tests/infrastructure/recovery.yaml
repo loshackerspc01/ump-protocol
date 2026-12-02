@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: recovery
+  labels:
+    app.kubernetes.io/part-of: ump
+    app.kubernetes.io/instance: ump
+    app.kubernetes.io/component: recovery
+spec:
+  automountServiceAccountToken: false
+  restartPolicy: Never
+  securityContext: {runAsNonRoot: true, runAsUser: 999, runAsGroup: 999, fsGroup: 999, seccompProfile: {type: RuntimeDefault}}
+  containers:
+    - name: recovery
+      image: APP_IMAGE
+      imagePullPolicy: Never
+      command: [python, -c, "import threading; threading.Event().wait()"]
+      securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+      resources: {requests: {cpu: 40m, memory: 40Mi}, limits: {cpu: "1", memory: 320Mi}}
+      volumeMounts:
+        - {name: object, mountPath: /run/ump/object, readOnly: true}
+  volumes:
+    - name: object
+      secret: {secretName: ump-object, defaultMode: 288}

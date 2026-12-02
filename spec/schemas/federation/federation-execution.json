@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/loshackerspc01/ump-protocol/spec/0.7/federation-execution.json",
+  "type": "object",
+  "properties": {
+    "protocol_version": {
+      "const": "0.7"
+    },
+    "origin_instance_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "target_instance_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "message_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "workflow_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "correlation_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "task_id": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/identifier"
+    },
+    "idempotency_key": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/uuid"
+    },
+    "capability_reference": {
+      "type": "string",
+      "pattern": "^ump://[a-z][a-z0-9-]{0,47}/[a-z][a-z0-9-]{0,47}/[a-z][a-z0-9.-]{0,47}@[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "service_version": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/version"
+    },
+    "classification": {
+      "enum": [
+        "public-synthetic",
+        "private"
+      ]
+    },
+    "operation": {
+      "enum": [
+        "execute"
+      ]
+    },
+    "delegation_depth": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2
+    },
+    "budget_seconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 45
+    },
+    "expiration": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.1/common.json#/$defs/timestamp"
+    },
+    "trace_context": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.2/trace-context.json"
+    },
+    "artifact": {
+      "$ref": "https://github.com/loshackerspc01/ump-protocol/spec/0.7/federation-artifact.json"
+    }
+  },
+  "required": [
+    "protocol_version",
+    "origin_instance_id",
+    "target_instance_id",
+    "message_id",
+    "workflow_id",
+    "correlation_id",
+    "task_id",
+    "idempotency_key",
+    "capability_reference",
+    "service_version",
+    "classification",
+    "operation",
+    "delegation_depth",
+    "budget_seconds",
+    "expiration",
+    "artifact"
+  ],
+  "additionalProperties": false
+}

@@ -32,3 +32,5 @@ A workflow is a directed acyclic graph. The runtime MUST validate its topology b
 Discover compatible services and consider composing them before requesting a new capability. An independent lifecycle authority MUST validate provenance, dependencies, security policy and conformance, require approval where applicable, isolate builds and run health checks before registering a generated service. Generated code MUST receive authorization from an independent authority. Deployment and revocation operations MUST be scoped and auditable. Service output MUST be treated as untrusted data.
 
 A distributed binding MUST define service authentication, minimum permissions, artifact authorization and revocation. A development binding MAY constrain testing to a documented trusted network. Use [the HTTP development binding](transport/HTTP-0.1.md) for Phase 1. The [0.2 distributed profile](UMP-0.2.md) adds durable workflow orchestration and a JetStream binding.
+
+The optional [0.7 Federation profile](UMP-0.7.md) composes independently authorized instances using separately versioned contracts. It preserves existing service and execution bindings.

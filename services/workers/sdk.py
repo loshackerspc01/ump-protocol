@@ -94,6 +94,9 @@ class Worker:
             raise ContractError("Command fields disagree with authorized grant")
         return grant["artifact"]
 
+    def execute(self, command, dependencies):
+        return self.handler(command["payload"], dependencies, command["attempt"])
+
     async def process(self, command):
         started = monotonic()
         try:
@@ -106,7 +109,7 @@ class Worker:
             dependencies = await asyncio.to_thread(receive_inputs, command, self.manifest)
             await self.emit(command, "task.progress", payload={"stage": "inputs-validated"})
             try:
-                result = await asyncio.to_thread(self.handler, command["payload"], dependencies, command["attempt"])
+                result = await asyncio.to_thread(self.execute, command, dependencies)
             except Retryable:
                 raise
             except Exception:
@@ -137,12 +140,19 @@ class Worker:
                  self.name, self.version, command["attempt"], (monotonic() - started) * 1000)
 
     async def run(self):
-        await self.transport.connect()
         try:
-            await self.transport.subscribe(STREAM, self.name)
-            await self.publish(f"ump.health.{self.name}", "service-health-event",
-                               envelope("service.healthy", self.name, uuid4(), target_service=self.name, service_version=self.version))
-            self.ready = True
+            while not self.ready:
+                try:
+                    await self.transport.connect()
+                    await self.transport.subscribe(STREAM, self.name)
+                    await self.publish(f"ump.health.{self.name}", "service-health-event",
+                                       envelope("service.healthy", self.name, uuid4(),
+                                                target_service=self.name, service_version=self.version))
+                    self.ready = True
+                except NATSError:
+                    log.warning("Worker waiting for its durable broker binding")
+                    await self.transport.disconnect()
+                    await asyncio.sleep(0.5)
             while True:
                 if not self.transport.connected:
                     await asyncio.sleep(0.2)

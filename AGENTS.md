@@ -1,6 +1,6 @@
 # UMP development instructions
 
-Read [the protocol draft](spec/UMP-0.1.md), [the roadmap](ROADMAP.md), the [distributed profile](spec/UMP-0.2.md), the [Factory profile](spec/UMP-0.3.md), the [Cognitive profile](spec/UMP-0.4.md), the [Adaptive profile](spec/UMP-0.5.md), the [Studio profile](spec/UMP-0.6.md), and relevant [ADRs](docs/adr/) before making changes. Keep normative contracts language-, AI-, transport-, and infrastructure-independent. Treat Python and Docker Compose as reference implementations. Reuse open standards and keep the Apache 2.0 license.
+Read [the protocol draft](spec/UMP-0.1.md), [the roadmap](ROADMAP.md), the [distributed profile](spec/UMP-0.2.md), the [Factory profile](spec/UMP-0.3.md), the [Cognitive profile](spec/UMP-0.4.md), the [Adaptive profile](spec/UMP-0.5.md), the [Studio profile](spec/UMP-0.6.md), the [Federation profile](spec/UMP-0.7.md), and relevant [ADRs](docs/adr/) before making changes. Keep normative contracts language-, AI-, transport-, and infrastructure-independent. Treat Python and Docker Compose as reference implementations. Reuse open standards and keep the Apache 2.0 license.
 
 - Keep the architecture container-native, API-first, event-driven, modular, and observable. Run operational components and tests in OCI containers. Use Compose for development and preserve the ability to replace the orchestrator.
 - Separate discovery, workflow scheduling, transport, artifact storage, policy, and deployment. Pin compatible service versions. Keep a published service identity immutable.
@@ -13,3 +13,6 @@ Read [the protocol draft](spec/UMP-0.1.md), [the roadmap](ROADMAP.md), the [dist
 - Keep cognitive inference separate from authorization. Verify the deterministic cognitive suite in CI and record real model checks separately.
 - Keep proposal, validation, and promotion authorities separate. Use measured, scoped evidence and report unknown resource metrics explicitly.
 - Keep demo fixtures isolated from operational Studio actions. Validate submissions against UMP contracts and delegate authorization to independent authorities.
+- Keep federation optional and deny transitive trust. Accept peer endpoints, class and region policy, and certificate pins only from authorized local configuration. Run `sh tests/federation/run.sh three` and the two-instance matrix when changing the profile. Record single-engine and multi-host results separately.
+
+- Keep Helm scoped to the lab while production gates remain open. Use `sh tests/infrastructure/run.sh` for changes to Kubernetes, admission, recovery and operational inventory. Publish redacted diagnostics and synthetic evidence only.

@@ -5,6 +5,7 @@ from uuid import uuid5
 from services.contracts import ContractError, SCHEMAS, check
 from services.distributed.wire import now, stamp
 from services.distributed.workflows import dag, validate_binding
+from services.federation.model import CLASSIFICATION, PROXY
 from services.workers.sample import SERVICES, manifest, schema
 
 FACTORY_CAPABILITY = "factory.statistics"
@@ -17,7 +18,7 @@ REPORTER = manifest("cognitive-reporter", "empty", "summary", {}) | {
 FACTORY = {"capability": FACTORY_CAPABILITY, "input_schema": schema("empty"),
            "output_schema": STATISTICS, "dependencies": {"source": schema("text")}, "idempotency": "pure"}
 CATALOGUE = {item["capability"]: item for item, _ in SERVICES.values() if item["service_id"] != "echo"}
-CATALOGUE.update({item["capability"]: item for item in (NORMALIZER, REPORTER, FACTORY)})
+CATALOGUE.update({item["capability"]: item for item in (NORMALIZER, REPORTER, FACTORY, *PROXY.values())})
 CRITERIA = ["contracts", "complete", "correct", "pinned-bindings"]
 SIGNATURE = ("capability", "service_id", "service_version", "input_schema", "output_schema",
              "dependencies", "idempotency", "image_digest")
@@ -52,13 +53,14 @@ def make_objective(row):
 
 def topology(depth):
     detailed = depth == "detailed"
-    source = "normalize" if detailed else "extract"
+    federated = depth == "federated"
+    source = "normalize" if detailed or federated else "extract"
     steps = [("extract", "sample.extractor", {})]
-    if detailed:
+    if detailed or federated:
         steps.append(("normalize", "sample.normalize-text", {"source": "extract"}))
     steps.extend([
-        ("analyze", FACTORY_CAPABILITY if detailed else "sample.analyzer", {"source": source}),
-        ("classify", "sample.classifier", {"source": source}),
+        ("analyze", FACTORY_CAPABILITY if detailed else ("remote.analyzer" if federated else "sample.analyzer"), {"source": source}),
+        ("classify", ("remote.classifier" if federated else "sample.classifier"), {"source": source}),
         ("report", "sample.cognitive-reporter" if detailed else "sample.aggregator",
          {"statistics" if detailed else "analysis": "analyze", "label": "classify"}),
     ])
@@ -103,6 +105,8 @@ def propose(row, bindings, steps=None):
         task_id, name, dependencies = step["task_id"], step["capability"], step["dependencies"]
         task = {"task_id": task_id, "capability": name, "dependencies": dependencies, "timeout_seconds": 12, "max_attempts": 1,
                 "payload": {"text": row["document"]["resolved_text"]} if task_id == "extract" else {}}
+        if name.startswith("remote."):
+            task.update(payload={"classification": CLASSIFICATION}, timeout_seconds=45)
         if binding := bindings[task_id]:
             task.update(target_service=binding["service_id"], service_version=binding["service_version"])
         tasks.append(task)

@@ -2,6 +2,26 @@
 
 UMP is an experimental interoperability protocol for discovering and composing services. The [0.1 draft](spec/UMP-0.1.md) defines the contracts. This repository also provides a container-native development reference.
 
+## Run the Kubernetes reference
+
+The optional Phase 8 lab installs UMP with Helm and exercises Runtime replicas, JetStream recovery, persistent artifacts and Studio's live inventory. It runs on a disposable K3s node inside Docker.
+
+```sh
+sh tests/infrastructure/run.sh
+```
+
+See the [installation guide](docs/production/kubernetes.md), [operations runbooks](docs/production/operations.md), [verification report](docs/production/verification.md), and [deployment contract notes](spec/UMP-0.8.md).
+
+## Run a federated workflow
+
+The optional 0.7 profile uses direct mTLS trust to discover and compose explicitly approved capabilities across independently running instances. The Compose harness exercises remote execution, transfers, partition recovery and the Studio console.
+
+```sh
+sh tests/federation/run.sh three
+```
+
+See the [0.7 profile](spec/UMP-0.7.md), [operator guide](docs/federation.md), and [verification report](docs/architecture/distributed-federation.md).
+
 ## Open UMP Studio
 
 Use the optional Studio Compose profile for system topology, a visual DAG editor, execution monitoring and Factory review. It includes a separate Figma-based demonstration. See the [Studio guide](docs/studio.md), [0.6 profile](spec/UMP-0.6.md) and [verification and screenshots](docs/architecture/studio.md).
