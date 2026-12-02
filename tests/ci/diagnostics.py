@@ -24,6 +24,11 @@ CHECKPOINTS = (
 FRAMES = re.compile(r'File "/app/((?:services|tests|examples)/[a-z0-9_/-]+\.py)", line ([0-9]{1,6})')
 TEST_TOTAL = re.compile(r"(?:Ran [0-9]{1,4} tests? in [0-9.]+s|[0-9]{1,4} (?:passed|failed) \([0-9.]+s\))")
 REPETITION = re.compile(r"(?:Artifact corruption|Worker restart) repetition [0-9]{1,2} passed")
+ADAPTIVE_RESULT = re.compile(
+    r"Adaptive holdout expected (?:PASS|REJECTED|INCONCLUSIVE), observed (?:PASS|REJECTED|INCONCLUSIVE), "
+    r"baseline_ms=(?:[0-9.]{1,12}|None), candidate_ms=(?:[0-9.]{1,12}|None), "
+    r"improvement_percent=(?:-?[0-9.]{1,12}|None)"
+)
 FAILURE = re.compile(r"^(AssertionError|TimeoutError|ConnectionError|RuntimeError|OperationalError|ClientError|Error):")
 DOCKER_FAILURE = re.compile(r"(no space left on device|address already in use|unhealthy|failed to solve)", re.I)
 INFRA_FAILURE = re.compile(
@@ -51,6 +56,8 @@ def project(lines):
             yield line
         elif repeat:
             yield repeat[0]
+        elif ADAPTIVE_RESULT.fullmatch(line):
+            yield line
         elif checkpoint:
             yield checkpoint
         elif failure:

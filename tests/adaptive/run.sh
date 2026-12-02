@@ -6,6 +6,9 @@ project="ump-adaptive-$(basename "$tag" | tr -cd 'a-zA-Z0-9' | tr '[:upper:]' '[
 export UMP_ADAPTIVE_FIXTURE_CACHE=1
 
 compose() {
+    if [ "${UMP_ADAPTIVE_MEASURED:-0}" != 1 ]; then
+        set -- -f tests/adaptive/compose.timing.yaml "$@"
+    fi
     if [ -n "${UMP_NETWORK_OVERRIDE:-}" ]; then set -- -f "$UMP_NETWORK_OVERRIDE" "$@"; fi
     if [ "${UMP_ADAPTIVE_OTEL_TEST:-0}" = 1 ]; then
         set -- -f compose.observability.yaml --profile observability "$@"
