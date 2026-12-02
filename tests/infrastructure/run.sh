@@ -13,11 +13,7 @@ browser=""
 forward_pid=""
 proof=${UMP_INFRA_PROOF_DIR:-$(mktemp -d)}
 mkdir -p "$proof"
-reused=0
-if [ "${UMP_INFRA_LOCAL_NODE:-}" = ump8-local-check ]; then
-    node=ump8-local-check
-    reused=1
-fi
+stage=node-start
 
 kubectl() { docker exec -i "$node" kubectl "$@"; }
 k() { kubectl -n "$namespace" "$@"; }
@@ -29,16 +25,17 @@ cleanup() {
     rc=$?
     trap - EXIT
     if [ "$rc" -ne 0 ]; then
+        printf 'Infrastructure failed at %s.\n' "$stage" >&2
         kubectl get pods,jobs -n "$namespace" -o wide >&2 || true
         kubectl get events -n "$namespace" --sort-by=.metadata.creationTimestamp 2>/dev/null | tail -30 >&2 || true
     fi
     [ -z "$forward_pid" ] || kill "$forward_pid" >/dev/null 2>&1 || true
     [ -z "$browser" ] || docker rm -f "$browser" >/dev/null 2>&1 || true
     docker image rm "$image_base-browser:lab" >/dev/null 2>&1 || true
-    if [ "$reused" -eq 0 ]; then
-        docker rm -fv "$node" >/dev/null 2>&1 || true
-        for unit in app postgres nats garage studio; do docker image rm "$image_base-$unit:lab" >/dev/null 2>&1 || true; done
-    fi
+    docker rm -fv "$node" >/dev/null 2>&1 || true
+    for unit in app postgres nats garage studio; do
+        docker image rm "$image_base-$unit:lab" >/dev/null 2>&1 || true
+    done
     rm -r "$scratch"
     exit "$rc"
 }
@@ -46,25 +43,28 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-if [ "$reused" -eq 0 ]; then
-    docker run -d --name "$node" --hostname "$node" --privileged --tmpfs /run --tmpfs /var/run \
-        "$K3S_IMAGE" server --disable=traefik,servicelb,metrics-server --write-kubeconfig-mode=600 >/dev/null
-fi
+docker run -d --name "$node" --hostname "$node" --privileged --tmpfs /run --tmpfs /var/run \
+    "$K3S_IMAGE" server --disable=traefik,servicelb,metrics-server --write-kubeconfig-mode=600 >/dev/null
 attempt=0
 until kubectl get --raw=/readyz >/dev/null 2>&1; do
     attempt=$((attempt + 1))
     [ "$attempt" -lt 60 ] || { docker logs --tail 40 "$node" >&2; exit 1; }
     sleep 2
 done
-kubectl wait --for=condition=Ready node --all --timeout=180s
+stage=node-registration
+kubectl wait --for=create "node/$node" --timeout=150s
+kubectl wait --for=condition=Ready "node/$node" --timeout=180s
+kubectl -n kube-system wait --for=create deployment/coredns --timeout=120s
 kubectl -n kube-system rollout status deployment/coredns --timeout=120s
 docker exec "$node" cat /etc/rancher/k3s/k3s.yaml >"$scratch/kubeconfig"
 
+stage=image-build
 docker build -f infrastructure/docker/distributed.Dockerfile --target tools -t "$image_base-app:lab" .
 docker build -f infrastructure/docker/distributed.Dockerfile --target broker -t "$image_base-nats:lab" .
 docker build -f infrastructure/docker/distributed.Dockerfile --target object-storage -t "$image_base-garage:lab" .
 docker build -f infrastructure/docker/postgres.Dockerfile -t "$image_base-postgres:lab" .
 docker build -t "$image_base-studio:lab" studio/frontend
+stage=image-import
 printf '%s\n' 'images:' >"$scratch/values.yaml"
 for unit in app postgres nats garage studio; do
     tag_ref="$image_base-$unit:lab"
@@ -76,8 +76,10 @@ for unit in app postgres nats garage studio; do
     printf '  %s: %s\n' "$unit" "$ref" >>"$scratch/values.yaml"
 done
 app=$(awk '$1=="app:" {print $2}' "$scratch/values.yaml")
+stage=namespace-setup
 kubectl create namespace "$namespace"
-kubectl label namespace "$namespace"     pod-security.kubernetes.io/enforce=restricted pod-security.kubernetes.io/enforce-version=v1.35 ump.io/isolated=true
+kubectl label namespace "$namespace" \
+    pod-security.kubernetes.io/enforce=restricted pod-security.kubernetes.io/enforce-version=v1.35 ump.io/isolated=true
 mkdir -m 700 "$scratch/identity"
 docker run --rm --network none --user "$(id -u):$(id -g)" -v "$root:/source:ro" -v "$scratch/identity:/run/ump" \
     --entrypoint python "$image_base-app:lab" /source/infrastructure/kubernetes/lab/seed.py "$namespace" 3
@@ -100,6 +102,7 @@ components:
 observability:
   kubeApiCIDRs: ["$service_ip/32", "$control_ip/32"]
 EOF
+stage=helm-install
 helm lint /source/infrastructure/helm/ump -f /lab/values.yaml
 helm template ump /source/infrastructure/helm/ump -n "$namespace" -f /lab/values.yaml >"$proof/rendered.yaml"
 helm upgrade --install ump /source/infrastructure/helm/ump -n "$namespace" -f /lab/values.yaml
@@ -109,6 +112,7 @@ for workload in $(k get deploy -o name); do k rollout status "$workload" --timeo
 
 sed "s|APP_IMAGE|$app|g" tests/infrastructure/client.yaml | k apply -f -
 k wait --for=condition=Ready pod/integration --timeout=90s
+stage=admission
 if sed 's|APP_IMAGE|docker.io/library/foreign@sha256:0000000000000000000000000000000000000000000000000000000000000000|g; s|name: integration|name: unexpected-image|g' tests/infrastructure/client.yaml |
     k create --dry-run=server -f - >"$scratch/admission-image" 2>&1; then
     exit 1
@@ -126,12 +130,14 @@ test "$(kubectl auth can-i create deployments -n "$namespace" --as="system:servi
 test "$(kubectl auth can-i list secrets -n "$namespace" --as="system:serviceaccount:$namespace:ump-infrastructure-reader")" = no
 test "$(kubectl auth can-i list deployments -n "$namespace" --as="system:serviceaccount:$namespace:ump-infrastructure-reader")" = yes
 exercise negative "direct database access" postgres 5432
+stage=workflow
 workflow=$(exercise run)
 printf 'Verified workflow %s after concurrent equivalent submissions\n' "$workflow"
 exercise cognitive
 exercise benchmark >"$proof/benchmark.json"
 
 if [ "${UMP_INFRA_BROWSER:-1}" = 1 ]; then
+    stage=browser
     docker build -f studio/tests/Dockerfile -t "$image_base-browser:lab" studio
     docker exec "$node" kubectl -n "$namespace" port-forward svc/studio-web 18088:8080 --address 127.0.0.1 \
         >"$scratch/port-forward" 2>&1 &
@@ -154,6 +160,7 @@ if [ "${UMP_INFRA_BROWSER:-1}" = 1 ]; then
     docker cp "$browser:/proof/infrastructure-mobile.png" "$proof"
 fi
 
+stage=broker-leadership
 leader=$(k exec -i nats-0 -- python - <<'PYCODE'
 import json
 from time import monotonic, sleep
@@ -179,6 +186,7 @@ PYCODE
 printf '%s\n' "The three-replica JetStream stream reported a leader before fault injection."
 
 # Registration and the first attempt are observed before fault injection.
+stage=workload-recovery
 held=$(exercise create restart-first 22)
 exercise state "$held" RUNNING
 runtime_pod=$(k get pod -l app.kubernetes.io/component=runtime -o jsonpath='{.items[0].metadata.name}')
@@ -190,6 +198,7 @@ k rollout status deployment/runtime --timeout=150s
 k rollout status statefulset/nats --timeout=150s
 exercise verify "$workflow"
 
+stage=storage-recovery
 for storage in postgres object-storage; do
     k delete pod "$storage-0" --timeout=150s
     k wait --for=condition=Ready "pod/$storage-0" --timeout=150s
@@ -197,11 +206,13 @@ for storage in postgres object-storage; do
 done
 printf '%s\n' "Workflow and artifact survived PostgreSQL and object storage pod restart."
 
+stage=scale
 k scale deployment/analyzer --replicas=2
 k rollout status deployment/analyzer --timeout=150s
 test "$(k get deployment analyzer -o jsonpath='{.status.readyReplicas}')" = 2
 exercise run
 
+stage=helm-rollback
 helm upgrade ump /source/infrastructure/helm/ump -n "$namespace" -f /lab/values.yaml --set replicas.workers=2
 k wait --for=condition=Complete job/migrate-2 job/bus-init-2 --timeout=180s
 k rollout status deployment/extractor --timeout=150s

@@ -24,6 +24,10 @@ TEST_TOTAL = re.compile(r"(?:Ran [0-9]{1,4} tests? in [0-9.]+s|[0-9]{1,4} (?:pas
 REPETITION = re.compile(r"(?:Artifact corruption|Worker restart) repetition [0-9]{1,2} passed")
 FAILURE = re.compile(r"^(AssertionError|TimeoutError|ConnectionError|RuntimeError|OperationalError|ClientError|Error):")
 DOCKER_FAILURE = re.compile(r"(no space left on device|address already in use|unhealthy|failed to solve)", re.I)
+INFRA_FAILURE = re.compile(
+    r"^Infrastructure failed at (?:node-start|node-registration|image-build|image-import|namespace-setup|"
+    r"helm-install|admission|workflow|browser|broker-leadership|workload-recovery|storage-recovery|scale|helm-rollback)\.$"
+)
 ESCAPE_CODES = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 
 
@@ -41,6 +45,8 @@ def project(lines):
             yield f"Traceback {frame[1]}:{frame[2]}"
         elif total:
             yield total[0]
+        elif INFRA_FAILURE.fullmatch(line):
+            yield line
         elif repeat:
             yield repeat[0]
         elif checkpoint:
