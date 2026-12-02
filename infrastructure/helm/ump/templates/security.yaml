@@ -1,0 +1,48 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: ump-workload}
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata: {name: ump-budget}
+spec:
+  hard:
+    pods: "50"
+    requests.cpu: "9"
+    requests.memory: 8Gi
+    limits.cpu: "50"
+    limits.memory: 26Gi
+    persistentvolumeclaims: "10"
+    requests.storage: 40Gi
+---
+apiVersion: v1
+kind: LimitRange
+metadata: {name: ump-defaults}
+spec:
+  limits:
+    - type: Container
+      min: {cpu: 10m, memory: 16Mi}
+      max: {cpu: "2", memory: 1Gi}
+      default: {cpu: "1", memory: 320Mi}
+      defaultRequest: {cpu: 40m, memory: 40Mi}
+{{- if .Values.observability.kubeApiCIDRs }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: ump-infrastructure-reader}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: ump-infrastructure-reader}
+rules:
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: ump-infrastructure-reader}
+subjects: [{kind: ServiceAccount, name: ump-infrastructure-reader}]
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: ump-infrastructure-reader}
+{{- end }}

@@ -27,6 +27,7 @@ FACTORY = os.environ.get("UMP_STUDIO_FACTORY") == "1"
 COGNITIVE = os.environ.get("UMP_STUDIO_COGNITIVE") == "1"
 ADAPTIVE = os.environ.get("UMP_STUDIO_ADAPTIVE") == "1"
 FEDERATION = os.environ.get("UMP_STUDIO_FEDERATION") == "1"
+INFRASTRUCTURE = os.environ.get("UMP_STUDIO_INFRASTRUCTURE") == "1"
 LIMIT = Query(25, ge=1, le=60)
 OFFSET = Query(0, ge=0, le=1000)
 CURSOR = Query(0, ge=0, lt=2**63)
@@ -74,7 +75,16 @@ def signin(request: Request, response: Response, body=Depends(read_document)):
 @app.get(ROOT + "/session")
 def identity(actor=Depends(auth.current)):
     return {"actor": actor.actor, "owner": actor.owner, "role": actor.role, "csrf": actor.csrf,
-            "features": {"factory": FACTORY, "cognitive": COGNITIVE, "adaptive": ADAPTIVE, "federation": FEDERATION}}
+            "features": {"factory": FACTORY, "cognitive": COGNITIVE, "adaptive": ADAPTIVE, "federation": FEDERATION,
+                         "infrastructure": INFRASTRUCTURE and actor.role == "approver"}}
+
+
+@app.get(ROOT + "/infrastructure/deployments")
+def infrastructure(actor=Depends(auth.current)):
+    capability(INFRASTRUCTURE)
+    if actor.role != "approver":
+        raise HTTPException(403, "Infrastructure reader access required")
+    return upstream("infrastructure-api", "/v1/infrastructure/deployments", secret("infrastructure/token"))
 
 
 @app.delete(ROOT + "/session", status_code=204)

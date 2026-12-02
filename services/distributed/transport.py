@@ -93,7 +93,11 @@ async def configure():
     await transport.connect()
     try:
         js = transport.js
+        replicas = int(os.environ.get("UMP_NATS_REPLICAS", "1"))
+        if replicas not in (1, 3):
+            raise ValueError("The reference supports one or three JetStream replicas")
         config = api.StreamConfig(
+            num_replicas=replicas,
             name=STREAM, subjects=["ump.command.>", "ump.result.*", "ump.health.*", "ump.event.>", "ump.dead.>"],
             storage=api.StorageType.FILE, max_age=timedelta(days=2).total_seconds(),
             max_bytes=96 * 1024 * 1024, discard=api.DiscardPolicy.NEW,

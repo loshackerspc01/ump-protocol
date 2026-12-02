@@ -140,12 +140,19 @@ class Worker:
                  self.name, self.version, command["attempt"], (monotonic() - started) * 1000)
 
     async def run(self):
-        await self.transport.connect()
         try:
-            await self.transport.subscribe(STREAM, self.name)
-            await self.publish(f"ump.health.{self.name}", "service-health-event",
-                               envelope("service.healthy", self.name, uuid4(), target_service=self.name, service_version=self.version))
-            self.ready = True
+            while not self.ready:
+                try:
+                    await self.transport.connect()
+                    await self.transport.subscribe(STREAM, self.name)
+                    await self.publish(f"ump.health.{self.name}", "service-health-event",
+                                       envelope("service.healthy", self.name, uuid4(),
+                                                target_service=self.name, service_version=self.version))
+                    self.ready = True
+                except NATSError:
+                    log.warning("Worker waiting for its durable broker binding")
+                    await self.transport.disconnect()
+                    await asyncio.sleep(0.5)
             while True:
                 if not self.transport.connected:
                     await asyncio.sleep(0.2)

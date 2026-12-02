@@ -1,0 +1,7 @@
+apiVersion: v2
+name: ump
+description: Container-native UMP Kubernetes reference
+type: application
+version: 0.8.0
+appVersion: "0.7"
+kubeVersion: ">=1.35.0-0 <1.37.0-0"

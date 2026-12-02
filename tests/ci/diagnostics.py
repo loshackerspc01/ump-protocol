@@ -6,6 +6,12 @@ import sys
 
 ROOT = Path("/audit")
 CHECKPOINTS = (
+    "Admission rejected an unapproved digest and privilege escalation.",
+    "NetworkPolicy blocked direct database access",
+    "Cognitive Core completed and verified the synthetic request",
+    "The three-replica JetStream stream reported a leader before fault injection.",
+    "Workflow and artifact survived PostgreSQL and object storage pod restart.",
+    "Helm install, upgrade, rollback and PVC retention verified.",
     "Artifact Store rejected the corrupted bytes",
     "Corruption rejected before the dependent task was admitted",
     "Pending command survived PostgreSQL and JetStream restart",

@@ -6,8 +6,9 @@ export function NavigationItem({href, label, selected}: {href: string; label: st
   return <a className="nav-item" href={href} aria-current={selected ? 'page' : undefined}>{label}</a>
 }
 
-export function Sidebar({mode, section, federation}: {mode: Mode; section: string; federation?: boolean}) {
-  const links = federation ? [...navigation.slice(0, 3), ['federation', 'Federation'] as const, ...navigation.slice(3)] : navigation
+export function Sidebar({mode, section, federation, infrastructure}: {mode: Mode; section: string; federation?: boolean; infrastructure?: boolean}) {
+  const baseLinks = federation ? [...navigation.slice(0, 3), ['federation', 'Federation'] as const, ...navigation.slice(3)] : navigation
+  const links = infrastructure ? [...baseLinks, ['infrastructure', 'Infrastructure'] as const] : baseLinks
   return <aside className="sidebar">
     <a className="brand" href={'/' + mode}>UMP / STUDIO</a>
     <span className="eyebrow">CONTROL PLANE&nbsp; / &nbsp;{federation ? '0.7' : '0.6'}</span>

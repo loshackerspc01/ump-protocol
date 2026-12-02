@@ -7,7 +7,7 @@ export type Session = {
   owner: string
   role: 'developer' | 'approver' | 'viewer'
   csrf: string
-  features: { factory: boolean; cognitive: boolean; adaptive: boolean; federation?: boolean }
+  features: { factory: boolean; cognitive: boolean; adaptive: boolean; federation?: boolean; infrastructure?: boolean }
 }
 export type EventRecord = {
   sequence: number

@@ -4,7 +4,7 @@ cd "$(dirname "$0")/../.."
 
 case "$1" in
     containers) suite=integration ;;
-    distributed|factory|cognitive|adaptive|studio) suite=$1 ;;
+    distributed|factory|cognitive|adaptive|studio|infrastructure) suite=$1 ;;
     *) exit 2 ;;
 esac
 evidence=$2

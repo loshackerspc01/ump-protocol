@@ -1,0 +1,160 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "profile": {
+      "enum": [
+        "lab"
+      ]
+    },
+    "images": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "app": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9./:_-]+@sha256:[a-f0-9]{64}$"
+        },
+        "postgres": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9./:_-]+@sha256:[a-f0-9]{64}$"
+        },
+        "nats": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9./:_-]+@sha256:[a-f0-9]{64}$"
+        },
+        "garage": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9./:_-]+@sha256:[a-f0-9]{64}$"
+        },
+        "studio": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9./:_-]+@sha256:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "app",
+        "postgres",
+        "nats",
+        "garage"
+      ]
+    },
+    "imagePullPolicy": {
+      "enum": [
+        "IfNotPresent",
+        "Never"
+      ]
+    },
+    "identityPrefix": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,20}$"
+    },
+    "storageClass": {
+      "type": "string",
+      "minLength": 1
+    },
+    "replicas": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "runtime": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "registry": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "orchestrator": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "dispatcher": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "workers": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        }
+      }
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "natsReplicas": {
+          "enum": [
+            1,
+            3
+          ]
+        },
+        "postgres": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*(Mi|Gi|Ti)$"
+        },
+        "jetstream": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*(Mi|Gi|Ti)$"
+        },
+        "artifacts": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*(Mi|Gi|Ti)$"
+        }
+      }
+    },
+    "components": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "testWorker": {"type": "boolean"},
+        "cognitive": {
+          "type": "boolean"
+        },
+        "studio": {
+          "type": "boolean"
+        }
+      }
+    },
+    "autoscaling": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "maxReplicas": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 5
+        },
+        "cpuTarget": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 90
+        }
+      }
+    },
+    "observability": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kubeApiCIDRs": {
+          "type": "array",
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9.]+/32$"
+          }
+        }
+      }
+    }
+  },
+  "$schema": "https://json-schema.org/draft-07/schema#"
+}

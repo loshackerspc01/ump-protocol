@@ -1,0 +1,152 @@
+{{- $root := . }}
+{{- $db := "/run/ump/database" }}
+{{- $auth := "/run/ump/auth" }}
+{{- $identity := "/run/ump/identity" }}
+{{- $http := "http" }}
+{{- $app := .Values.images.app }}
+{{- $components := dict
+  "registry" (dict "module" "services.registry.app:app" "image" $app "kind" $http "replicas" .Values.replicas.registry "env" (dict "UMP_DB_HOST" "postgres" "UMP_DISTRIBUTED" "1") "secrets" (dict $db "registry-db" "/run/ump/registration" "registration"))
+  "runtime" (dict "module" "services.runtime.app:app" "image" $app "kind" $http "replicas" .Values.replicas.runtime "env" (dict "UMP_DB_HOST" "postgres" "UMP_REGISTRY_HOST" "registry" "UMP_DISTRIBUTED" "1") "secrets" (dict $db "runtime-db" $auth "runtime-auth"))
+  "artifact-store" (dict "module" "services.artifacts.app:app" "image" $app "kind" $http "replicas" 1 "env" (dict "UMP_DB_HOST" "postgres") "secrets" (dict $db "artifact" $auth "artifact-auth" "/run/ump/object" "object"))
+  "orchestrator" (dict "module" "services.distributed.scheduler" "image" $app "kind" "background" "replicas" .Values.replicas.orchestrator "env" (dict "UMP_DB_HOST" "postgres" "UMP_REGISTRY_HOST" "registry") "secrets" (dict $db "runtime-db" $identity "runtime"))
+  "outbox-dispatcher" (dict "module" "services.distributed.dispatcher" "image" $app "kind" "background" "replicas" .Values.replicas.dispatcher "secrets" (dict $db "dispatcher" $identity "dispatcher") "env" (dict "UMP_DB_HOST" "postgres"))
+}}
+{{- range $name := list "extractor" "analyzer" "classifier" "aggregator" }}
+{{- $_ := set $components $name (dict "module" "services.workers.app:app" "image" $app "kind" $http "replicas" $root.Values.replicas.workers "env" (dict "UMP_WORKER" $name) "secrets" (dict $identity $name)) }}
+{{- end }}
+{{- if .Values.components.testWorker }}
+{{- $_ := set $components "echo" (dict "module" "distributed.fault_worker:app" "image" $app "kind" $http "replicas" 1 "secrets" (dict $identity "echo")) }}
+{{- end }}
+{{- if .Values.components.cognitive }}
+{{- $_ := set $components "cognitive" (dict "module" "services.cognitive.app:app" "image" $app "kind" $http "replicas" 1 "env" (dict "UMP_DB_HOST" "postgres") "secrets" (dict $db "cognitive" "/run/ump/cognitive" "cognitive")) }}
+{{- end }}
+{{- if .Values.components.studio }}
+{{- $_ := set $components "studio-api" (dict "module" "services.studio.app:app" "image" $app "kind" $http "replicas" 1 "env" (dict "UMP_DB_HOST" "postgres" "UMP_STUDIO_COGNITIVE" (ternary "1" "0" .Values.components.cognitive) "UMP_STUDIO_INFRASTRUCTURE" (ternary "1" "0" (gt (len .Values.observability.kubeApiCIDRs) 0))) "secrets" (dict $db "studio" "/run/ump/studio" "studio" "/run/ump/infrastructure" "infrastructure")) }}
+{{- $_ := set $components "studio-web" (dict "uid" 101 "image" (required "studio image is required" .Values.images.studio) "kind" "web" "replicas" 1 "secrets" (dict)) }}
+{{- end }}
+{{- if .Values.observability.kubeApiCIDRs }}
+{{- $_ := set $components "infrastructure-api" (dict "module" "services.infrastructure.app:app" "image" $app "kind" $http "replicas" 1 "secrets" (dict "/run/ump/infrastructure" "infrastructure") "env" (dict "UMP_KUBE_NAMESPACE" .Release.Namespace "UMP_KUBE_INSTANCE" .Release.Name)) }}
+{{- end }}
+{{- range $name, $component := $components }}
+{{- $labels := include "ump.labels" (dict "root" $root "name" $name) }}
+{{- $background := eq $component.kind "background" }}
+{{- $readAPI := eq $name "infrastructure-api" }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels: {{- $labels | nindent 4 }}
+spec:
+  {{- if or (not $root.Values.autoscaling.enabled) (ne $name "analyzer") }}
+  replicas: {{ $component.replicas }}
+  {{- end }}
+  selector:
+    matchLabels: {{- $labels | nindent 6 }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  template:
+    metadata:
+      labels: {{- $labels | nindent 8 }}
+    spec:
+      serviceAccountName: {{ ternary "ump-infrastructure-reader" "ump-workload" $readAPI }}
+      automountServiceAccountToken: {{ $readAPI }}
+      terminationGracePeriodSeconds: 30
+      securityContext: {{- include "ump.podSecurity" (dict "uid" ($component.uid | default 999)) | nindent 8 }}
+      {{- if gt (int $component.replicas) 1 }}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {{- $labels | nindent 14 }}
+      {{- end }}
+      containers:
+        - name: {{ $name }}
+          image: {{ $component.image | quote }}
+          imagePullPolicy: {{ $root.Values.imagePullPolicy }}
+          {{- if $background }}
+          command: {{ list "python" "-m" $component.module | toJson }}
+          startupProbe:
+            exec: {command: [test, -f, /tmp/{{ ternary "orchestrator" "dispatcher" (eq $name "orchestrator") }}-ready]}
+            failureThreshold: 60
+            periodSeconds: 3
+          readinessProbe:
+            exec:
+              command: ["python", "-c", "import os,time; assert time.time()-os.stat('/tmp/{{ ternary "orchestrator" "dispatcher" (eq $name "orchestrator") }}-ready').st_mtime < 15"]
+            periodSeconds: 4
+          {{- else }}
+          {{- if $component.module }}
+          command: {{ include "ump.http" $component.module }}
+          {{- else if eq $component.kind "web" }}
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              dns=$(awk '$1 == "nameserver" { print $2; exit }' /etc/resolv.conf)
+              test -n "$dns"
+              sed -e "s/127\.0\.0\.11/$dns/" \
+                -e "s|http://studio-api:8080|http://studio-api.{{ $root.Release.Namespace }}.svc.cluster.local:8080|" \
+                /etc/nginx/conf.d/default.conf >/tmp/studio-vhost.conf
+              sed 's|include /etc/nginx/conf.d/[*].conf;|include /tmp/studio-vhost.conf;|' \
+                /etc/nginx/nginx.conf >/tmp/studio-nginx.conf
+              exec nginx -c /tmp/studio-nginx.conf -g 'daemon off;'
+          {{- end }}
+          ports: [{name: http, containerPort: 8080}]
+          startupProbe:
+            {{- include "ump.httpProbe" (ternary "/" "/livez" (eq $component.kind "web")) | nindent 12 }}
+            failureThreshold: 60
+          livenessProbe: {{- include "ump.httpProbe" (ternary "/" "/livez" (eq $component.kind "web")) | nindent 12 }}
+          readinessProbe: {{- include "ump.httpProbe" (ternary "/" "/healthz" (eq $component.kind "web")) | nindent 12 }}
+          {{- end }}
+          {{- if $component.env }}
+          env: {{- include "ump.env" $component.env | nindent 12 }}
+          {{- end }}
+          resources: {{- include "ump.resources" . | nindent 12 }}
+          securityContext: {{- include "ump.containerSecurity" . | nindent 12 }}
+          volumeMounts: {{- include "ump.mounts" $component.secrets | nindent 12 }}
+      volumes: {{- include "ump.volumes" (dict "root" $root "mounts" $component.secrets) | nindent 8 }}
+{{- if not $background }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: {{- $labels | nindent 4 }}
+spec:
+  selector: {{- $labels | nindent 4 }}
+  ports: [{name: http, port: 8080, targetPort: http}]
+{{- end }}
+{{- if gt (int $component.replicas) 1 }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $name }}
+  labels: {{- $labels | nindent 4 }}
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {{- $labels | nindent 6 }}
+{{- end }}
+{{- end }}
+{{- if .Values.autoscaling.enabled }}
+{{- if lt (int .Values.autoscaling.maxReplicas) (int .Values.replicas.workers) }}{{ fail "maxReplicas must cover the worker floor" }}{{ end }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: analyzer
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: analyzer}
+  minReplicas: {{ .Values.replicas.workers }}
+  maxReplicas: {{ .Values.autoscaling.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: {{ .Values.autoscaling.cpuTarget }}}
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+{{- end }}
