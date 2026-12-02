@@ -4,7 +4,12 @@ cd "$(dirname "$0")/../.."
 
 fixture=$(mktemp)
 project="ump-test-$(basename "$fixture" | tr -cd 'a-zA-Z0-9' | tr '[:upper:]' '[:lower:]')"
-compose() { docker compose -p "$project" "$@"; }
+compose() {
+    if [ -n "${UMP_NETWORK_OVERRIDE:-}" ]; then
+        set -- -f "$UMP_NETWORK_OVERRIDE" "$@"
+    fi
+    docker compose -p "$project" -f compose.yaml "$@"
+}
 
 cleanup() {
     status=$?

@@ -4,6 +4,17 @@ UMP is an experimental interoperability protocol for discovering and composing s
 
 The [architecture overview](docs/architecture/overview.md) maps the implemented profiles and their trust boundaries. The [final audit](docs/audits/final-audit.md) records verified behavior and the open UMP 1.0 release gates.
 
+## Start UMP on this computer
+
+```sh
+./ump doctor
+./ump start
+./ump status
+./ump open
+```
+
+The local Compose project includes Studio, the distributed runtime, Cognitive, Factory and Adaptive. Studio binds to loopback. Use the role-specific credentials generated for this project. See the [local operator guide](docs/local-operator.md) for sign-in, lifecycle commands, synthetic workflows and troubleshooting.
+
 ## Run the Kubernetes reference
 
 The optional Phase 8 lab installs UMP with Helm and exercises Runtime replicas, JetStream recovery, persistent artifacts and Studio's live inventory. It runs on a disposable K3s node inside Docker.

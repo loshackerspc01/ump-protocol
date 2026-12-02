@@ -5,5 +5,6 @@ image=$(awk '/^FROM python:/ {print $2; exit}' infrastructure/docker/python.Dock
 docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
     --user "$(id -u):$(id -g)" \
     --mount "type=bind,source=$PWD/tools/release,target=/gate,readonly" \
+    --mount "type=bind,source=$PWD/tools/local,target=/local,readonly" \
     --mount "type=bind,source=$PWD/tests/release,target=/tests,readonly" \
-    -e PYTHONPATH=/gate "$image" python -B -m unittest discover -v -s /tests
+    -e PYTHONPATH=/gate:/local "$image" python -B -m unittest discover -v -s /tests
