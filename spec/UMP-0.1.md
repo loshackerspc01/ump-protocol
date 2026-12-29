@@ -21,6 +21,6 @@ UMP defines capability manifests, execution requests, result events, and lifecyc
 4. Execution MUST enforce identity, scoped permissions and limits independently of the model and service. Untrusted output MUST NOT be interpreted as privileged instructions.
 5. Production results MUST be durably committed before dependent tasks are dispatched. Distributed bindings MUST specify replay, deduplication, retries and idempotency for side effects.
 
-## Reference prototype coverage
+## Reference implementation coverage
 
-Local manifest validation, unique capability registration, deterministic DAG ordering, cycle/missing reference rejection, typed input/output checks, trusted fixture provisioning, artifact references and completion events. No parallel execution, network transport, persistent state, real code generation, authorization or sandbox yet. The local provisioning callback is trusted developer code only.
+The Rust reference runtime provides local manifest validation, unique capability registration, deterministic DAG ordering, cycle/missing reference rejection, typed input/output checks, trusted handler registration, artifact references and completion events. Its optional local HTTP/1.1 JSON binding exposes a small fixed set of trusted reference capabilities. It does not provide parallel execution, persistent state, real code generation, authentication, authorization, or a sandbox. Provisioning callbacks and handlers are trusted developer code only.

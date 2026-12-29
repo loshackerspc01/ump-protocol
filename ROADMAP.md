@@ -1,6 +1,6 @@
 # Roadmap
 
-0.1.0-dev — local reference: manifest, discovery, DAG, results, trusted provisioning fixture and tests.
+0.1.0-dev — Rust reference runtime: manifest, discovery, DAG, results, trusted fixture handlers, conformance tests and a local HTTP/1.1 JSON binding. JSON values use Serde; protocol contracts remain transport-independent.
 
 0.1 milestone — formal JSON Schemas, version negotiation, error envelopes, conformance fixtures, schema compatibility, stable service selection.
 

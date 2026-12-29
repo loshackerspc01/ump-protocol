@@ -1,0 +1,10 @@
+[package]
+name = "ump-protocol"
+version = "0.1.0-dev.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Experimental Rust reference runtime for the Universal Microservice Protocol"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
