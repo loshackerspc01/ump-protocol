@@ -49,6 +49,10 @@ fn runtime() -> Result<Runtime, UmpError> {
         .unwrap_or_else(|_| "http://mesh-inference:18000".into())
         .trim_end_matches('/')
         .to_owned();
+    let ollama_url = std::env::var("OLLAMA_BASE_URL")
+        .unwrap_or_else(|_| "http://mesh-ollama:11434".into())
+        .trim_end_matches('/')
+        .to_owned();
     let client = reqwest::blocking::Client::builder()
         .timeout(Duration::from_secs(120))
         .build()
@@ -63,25 +67,52 @@ fn runtime() -> Result<Runtime, UmpError> {
     );
     let models_client = client.clone();
     let models_base_url = base_url.clone();
+    let models_ollama_url = ollama_url.clone();
     let models_handler: Handler = Arc::new(move |_| {
-        let response = models_client
+        let mut models = Vec::new();
+        if let Ok(response) = models_client
             .get(format!("{models_base_url}/v1/models"))
             .send()
-            .map_err(|_| {
-                UmpError::HandlerFailed("Training Mesh model catalog is unavailable".into())
-            })?;
-        if !response.status().is_success() {
-            return Err(UmpError::HandlerFailed(format!(
-                "Training Mesh model catalog returned HTTP {}",
-                response.status()
-            )));
+        {
+            if response.status().is_success() {
+                if let Ok(payload) = response.json::<Value>() {
+                    if let Some(published) = payload["data"].as_array() {
+                        models.extend(published.iter().cloned());
+                    }
+                }
+            }
         }
-        let payload: Value = response.json().map_err(|_| {
-            UmpError::HandlerFailed("Training Mesh model catalog is invalid".into())
-        })?;
-        let models = payload["data"].as_array().cloned().ok_or_else(|| {
-            UmpError::HandlerFailed("Training Mesh model catalog is invalid".into())
-        })?;
+        if let Ok(response) = models_client
+            .get(format!("{models_ollama_url}/api/tags"))
+            .send()
+        {
+            if response.status().is_success() {
+                if let Ok(payload) = response.json::<Value>() {
+                    if let Some(ollama_models) = payload["models"].as_array() {
+                        let mut available = ollama_models
+                            .iter()
+                            .filter_map(|model| model["name"].as_str())
+                            .map(|name| {
+                                json!({
+                                    "id": format!("ollama/{name}"),
+                                    "object": "model",
+                                    "created": 0,
+                                    "owned_by": "ecosystem",
+                                    "display_name": name
+                                })
+                            })
+                            .collect::<Vec<_>>();
+                        available.sort_by(|a, b| a["id"].as_str().cmp(&b["id"].as_str()));
+                        models.splice(0..0, available);
+                    }
+                }
+            }
+        }
+        if models.is_empty() {
+            return Err(UmpError::HandlerFailed(
+                "No ecosystem model catalog is available".into(),
+            ));
+        }
         Ok(json!({"models": models}))
     });
     runtime.register(models, models_handler)?;
@@ -99,6 +130,7 @@ fn runtime() -> Result<Runtime, UmpError> {
         [("content", JsonType::String), ("model", JsonType::String)],
     );
     let chat_client = client;
+    let chat_ollama_url = ollama_url;
     let chat_handler: Handler = Arc::new(move |input| {
         let model = input["model"]
             .as_str()
@@ -112,19 +144,41 @@ fn runtime() -> Result<Runtime, UmpError> {
         let temperature = input["temperature"]
             .as_f64()
             .ok_or_else(|| UmpError::HandlerFailed("temperature must be numeric".into()))?;
-        let response = chat_client
-            .post(format!("{base_url}/v1/chat/completions"))
-            .json(&json!({
-                "model": model,
-                "messages": messages,
-                "max_tokens": max_tokens,
-                "temperature": temperature,
-                "stream": false
-            }))
-            .send()
-            .map_err(|_| {
-                UmpError::HandlerFailed("Training Mesh inference is unavailable".into())
-            })?;
+        let (response, is_ollama) = if let Some(ollama_model) = model.strip_prefix("ollama/") {
+            (
+                chat_client
+                    .post(format!("{chat_ollama_url}/api/chat"))
+                    .json(&json!({
+                        "model": ollama_model,
+                        "messages": messages,
+                        "stream": false,
+                        "think": false,
+                        "options": {
+                            "num_predict": max_tokens,
+                            "temperature": temperature
+                        }
+                    }))
+                    .send(),
+                true,
+            )
+        } else {
+            (
+                chat_client
+                    .post(format!("{base_url}/v1/chat/completions"))
+                    .json(&json!({
+                        "model": model,
+                        "messages": messages,
+                        "max_tokens": max_tokens,
+                        "temperature": temperature,
+                        "stream": false
+                    }))
+                    .send(),
+                false,
+            )
+        };
+        let response = response.map_err(|_| {
+            UmpError::HandlerFailed("Ecosystem model inference is unavailable".into())
+        })?;
         if !response.status().is_success() {
             return Err(UmpError::HandlerFailed(format!(
                 "Training Mesh inference returned HTTP {}",
@@ -134,11 +188,13 @@ fn runtime() -> Result<Runtime, UmpError> {
         let payload: Value = response
             .json()
             .map_err(|_| UmpError::HandlerFailed("Training Mesh response is invalid".into()))?;
-        let content = payload["choices"][0]["message"]["content"]
-            .as_str()
-            .ok_or_else(|| UmpError::HandlerFailed("Training Mesh returned no content".into()))?;
-        let resolved_model = payload["model"].as_str().unwrap_or(model);
-        Ok(json!({"content": content, "model": resolved_model}))
+        let content = if is_ollama {
+            payload["message"]["content"].as_str()
+        } else {
+            payload["choices"][0]["message"]["content"].as_str()
+        }
+        .ok_or_else(|| UmpError::HandlerFailed("Training Mesh returned no content".into()))?;
+        Ok(json!({"content": content, "model": model}))
     });
     runtime.register(chat, chat_handler)?;
     Ok(runtime)

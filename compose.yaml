@@ -5,10 +5,11 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    networks: [trainingmesh-inference]
+    networks: [trainingmesh-inference, ollama-net]
     environment:
       UMP_BIND_ADDRESS: 0.0.0.0:8080
       TRAINING_MESH_BASE_URL: ${TRAINING_MESH_BASE_URL:-http://mesh-inference:18000}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://mesh-ollama:11434}
     restart: unless-stopped
     init: true
     read_only: true
@@ -32,3 +33,6 @@ networks:
   trainingmesh-inference:
     external: true
     name: trainingmesh-inference
+  ollama-net:
+    external: true
+    name: ollama-net
