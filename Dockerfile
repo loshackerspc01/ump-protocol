@@ -3,13 +3,16 @@ WORKDIR /build
 COPY Cargo.toml Cargo.lock ./
 COPY src ./src
 COPY examples ./examples
-RUN cargo build --locked --release
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/build/target \
+    cargo build --locked --release \
+    && install -D target/release/ump-protocol /out/ump-protocol
 
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl \
  && rm -rf /var/lib/apt/lists/* \
  && useradd --system --uid 10001 --no-create-home ump
-COPY --from=builder /build/target/release/ump-protocol /usr/local/bin/ump-protocol
+COPY --from=builder /out/ump-protocol /usr/local/bin/ump-protocol
 USER 10001:10001
 ENV UMP_BIND_ADDRESS=0.0.0.0:8080
 EXPOSE 8080

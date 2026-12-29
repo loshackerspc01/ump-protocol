@@ -2,11 +2,25 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 use ump_protocol::{Handler, InputValue, JsonType, Manifest, Runtime, Task, UmpError};
 
 const MAX_BODY_BYTES: usize = 1_048_576;
+
+static HTTP_CLIENT: OnceLock<reqwest::blocking::Client> = OnceLock::new();
+
+fn http_client() -> Result<reqwest::blocking::Client, UmpError> {
+    if let Some(client) = HTTP_CLIENT.get() {
+        return Ok(client.clone());
+    }
+    let client = reqwest::blocking::Client::builder()
+        .timeout(Duration::from_secs(120))
+        .build()
+        .map_err(|_| UmpError::HandlerFailed("HTTP client could not be initialized".into()))?;
+    let _ = HTTP_CLIENT.set(client.clone());
+    Ok(HTTP_CLIENT.get().cloned().unwrap_or(client))
+}
 
 #[derive(Deserialize)]
 struct WorkflowRequest {
@@ -53,10 +67,7 @@ fn runtime() -> Result<Runtime, UmpError> {
         .unwrap_or_else(|_| "http://mesh-ollama:11434".into())
         .trim_end_matches('/')
         .to_owned();
-    let client = reqwest::blocking::Client::builder()
-        .timeout(Duration::from_secs(120))
-        .build()
-        .map_err(|_| UmpError::HandlerFailed("HTTP client could not be initialized".into()))?;
+    let client = http_client()?;
 
     let models = Manifest::new(
         "trainingmesh.model_catalog",
