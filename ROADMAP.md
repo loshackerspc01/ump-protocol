@@ -1,6 +1,6 @@
 # Roadmap
 
-0.1.0-dev — Rust reference runtime: manifest, discovery, DAG, results, trusted fixture handlers, conformance tests and a local HTTP/1.1 JSON binding. JSON values use Serde; protocol contracts remain transport-independent.
+0.1.0-dev — Rust reference runtime: manifest, discovery, DAG, results, trusted fixture handlers, Training Mesh catalog/inference adapters, conformance tests and a local HTTP/1.1 JSON binding. Agentic Mesh and AI Workspace use UMP workflows for Training Mesh inference. JSON values use Serde; protocol contracts remain transport-independent.
 
 0.1 milestone — formal JSON Schemas, version negotiation, error envelopes, conformance fixtures, schema compatibility, stable service selection.
 

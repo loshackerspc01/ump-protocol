@@ -15,11 +15,17 @@ cargo run --example demo
 
 ```sh
 docker compose up -d --build
-curl http://127.0.0.1:18082/health
-curl http://127.0.0.1:18082/v1/capabilities
+docker exec ump-rust curl --fail --silent http://127.0.0.1:8080/health
+docker exec ump-rust curl --fail --silent http://127.0.0.1:8080/v1/capabilities
 ```
 
-The HTTP API also accepts `POST /v1/workflows/run` with task inputs encoded as `{"kind":"literal","value":...}` or `{"kind":"ref","value":{"task":"task-id","field":"field-name"}}`. The included capabilities are trusted text normalization and word count fixtures. The service binds to loopback on the host and has no persistent state.
+The ecosystem startup requires TrainingMesh to create the external
+`trainingmesh-inference` network first. AI Workspace and Agentic Mesh startup
+scripts launch this UMP Compose project and wait for its health check.
+UMP has no host-published port; application containers reach it as
+`http://ump-rust:8080` on the internal network.
+
+The HTTP API also accepts `POST /v1/workflows/run` with task inputs encoded as `{"kind":"literal","value":...}` or `{"kind":"ref","value":{"task":"task-id","field":"field-name"}}`. Alongside the trusted text fixtures, UMP registers `trainingmesh.models.list` and `trainingmesh.chat.completions`. These adapters call the trained model runtime at `TRAINING_MESH_BASE_URL` over the existing internal `trainingmesh-inference` network. Agentic Mesh and AI Workspace submit UMP workflows for catalog-backed inference; the trained model remains hosted by TrainingMesh. The service binds to loopback on the host and has no persistent state.
 
 The demo normalizes text, uses a trusted local word-count fixture, and passes the first task's output to the second. It does not execute generated or untrusted code. The runtime has no durable scheduler, cross-service transport, authentication, or authorization layer yet.
 

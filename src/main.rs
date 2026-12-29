@@ -4,7 +4,7 @@ use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::Arc;
 use std::time::Duration;
-use ump_protocol::{Handler, JsonType, Manifest, Runtime, Task, UmpError};
+use ump_protocol::{Handler, InputValue, JsonType, Manifest, Runtime, Task, UmpError};
 
 const MAX_BODY_BYTES: usize = 1_048_576;
 
@@ -44,7 +44,119 @@ fn runtime() -> Result<Runtime, UmpError> {
         Ok(json!({"words": text.split_whitespace().count()}))
     });
     runtime.register(count, count_handler)?;
+
+    let base_url = std::env::var("TRAINING_MESH_BASE_URL")
+        .unwrap_or_else(|_| "http://mesh-inference:18000".into())
+        .trim_end_matches('/')
+        .to_owned();
+    let client = reqwest::blocking::Client::builder()
+        .timeout(Duration::from_secs(120))
+        .build()
+        .map_err(|_| UmpError::HandlerFailed("HTTP client could not be initialized".into()))?;
+
+    let models = Manifest::new(
+        "trainingmesh.model_catalog",
+        "0.1.0",
+        "trainingmesh.models.list",
+        std::iter::empty::<(String, JsonType)>(),
+        [("models", JsonType::Array)],
+    );
+    let models_client = client.clone();
+    let models_base_url = base_url.clone();
+    let models_handler: Handler = Arc::new(move |_| {
+        let response = models_client
+            .get(format!("{models_base_url}/v1/models"))
+            .send()
+            .map_err(|_| {
+                UmpError::HandlerFailed("Training Mesh model catalog is unavailable".into())
+            })?;
+        if !response.status().is_success() {
+            return Err(UmpError::HandlerFailed(format!(
+                "Training Mesh model catalog returned HTTP {}",
+                response.status()
+            )));
+        }
+        let payload: Value = response.json().map_err(|_| {
+            UmpError::HandlerFailed("Training Mesh model catalog is invalid".into())
+        })?;
+        let models = payload["data"].as_array().cloned().ok_or_else(|| {
+            UmpError::HandlerFailed("Training Mesh model catalog is invalid".into())
+        })?;
+        Ok(json!({"models": models}))
+    });
+    runtime.register(models, models_handler)?;
+
+    let chat = Manifest::new(
+        "trainingmesh.model_inference",
+        "0.1.0",
+        "trainingmesh.chat.completions",
+        [
+            ("model", JsonType::String),
+            ("messages", JsonType::Array),
+            ("max_tokens", JsonType::Number),
+            ("temperature", JsonType::Number),
+        ],
+        [("content", JsonType::String), ("model", JsonType::String)],
+    );
+    let chat_client = client;
+    let chat_handler: Handler = Arc::new(move |input| {
+        let model = input["model"]
+            .as_str()
+            .ok_or_else(|| UmpError::HandlerFailed("model is required".into()))?;
+        let messages = input["messages"]
+            .as_array()
+            .ok_or_else(|| UmpError::HandlerFailed("messages are required".into()))?;
+        let max_tokens = input["max_tokens"]
+            .as_u64()
+            .ok_or_else(|| UmpError::HandlerFailed("max_tokens must be an integer".into()))?;
+        let temperature = input["temperature"]
+            .as_f64()
+            .ok_or_else(|| UmpError::HandlerFailed("temperature must be numeric".into()))?;
+        let response = chat_client
+            .post(format!("{base_url}/v1/chat/completions"))
+            .json(&json!({
+                "model": model,
+                "messages": messages,
+                "max_tokens": max_tokens,
+                "temperature": temperature,
+                "stream": false
+            }))
+            .send()
+            .map_err(|_| {
+                UmpError::HandlerFailed("Training Mesh inference is unavailable".into())
+            })?;
+        if !response.status().is_success() {
+            return Err(UmpError::HandlerFailed(format!(
+                "Training Mesh inference returned HTTP {}",
+                response.status()
+            )));
+        }
+        let payload: Value = response
+            .json()
+            .map_err(|_| UmpError::HandlerFailed("Training Mesh response is invalid".into()))?;
+        let content = payload["choices"][0]["message"]["content"]
+            .as_str()
+            .ok_or_else(|| UmpError::HandlerFailed("Training Mesh returned no content".into()))?;
+        let resolved_model = payload["model"].as_str().unwrap_or(model);
+        Ok(json!({"content": content, "model": resolved_model}))
+    });
+    runtime.register(chat, chat_handler)?;
     Ok(runtime)
+}
+
+fn run_training_mesh_catalog() -> Result<Value, UmpError> {
+    let mut runtime = runtime()?;
+    let completed = runtime.run(&[Task::new(
+        "catalog",
+        "trainingmesh.models.list",
+        std::iter::empty::<(String, InputValue)>(),
+    )])?;
+    let artifact_id = &completed["catalog"];
+    let models = runtime.artifacts[artifact_id]
+        .get("models")
+        .cloned()
+        .ok_or_else(|| UmpError::HandlerFailed("Training Mesh model catalog is invalid".into()))?;
+    Ok(models)
 }
 
 fn response(status: &'static str, body: Value) -> (u16, &'static str, Vec<u8>) {
@@ -64,7 +176,8 @@ fn route(method: &str, path: &str, body: &[u8]) -> (u16, &'static str, Vec<u8>) 
             json!({"name":"UMP", "version":"0.1", "status":"experimental", "transport_binding":"HTTP/1.1 JSON"}),
         ),
         ("GET", "/v1/capabilities") => {
-            // The reference HTTP binding exposes only these trusted fixtures.
+            // These manifests expose only trusted local fixtures and the
+            // Training Mesh adapters owned by this UMP runtime.
             let manifests = [
                 Manifest::new(
                     "ump.reference.normalize",
@@ -80,9 +193,35 @@ fn route(method: &str, path: &str, body: &[u8]) -> (u16, &'static str, Vec<u8>) 
                     [("text", JsonType::String)],
                     [("words", JsonType::Number)],
                 ),
+                Manifest::new(
+                    "trainingmesh.model_catalog",
+                    "0.1.0",
+                    "trainingmesh.models.list",
+                    std::iter::empty::<(String, JsonType)>(),
+                    [("models", JsonType::Array)],
+                ),
+                Manifest::new(
+                    "trainingmesh.model_inference",
+                    "0.1.0",
+                    "trainingmesh.chat.completions",
+                    [
+                        ("model", JsonType::String),
+                        ("messages", JsonType::Array),
+                        ("max_tokens", JsonType::Number),
+                        ("temperature", JsonType::Number),
+                    ],
+                    [("content", JsonType::String), ("model", JsonType::String)],
+                ),
             ];
             response("200 OK", json!({"data":manifests}))
         }
+        ("GET", "/v1/models") => match run_training_mesh_catalog() {
+            Ok(models) => response("200 OK", json!({"object":"list", "data":models})),
+            Err(error) => response(
+                "503 Service Unavailable",
+                json!({"error":{"message":error.to_string()}}),
+            ),
+        },
         ("POST", "/v1/workflows/run") => {
             let request: WorkflowRequest = match serde_json::from_slice(body) {
                 Ok(request) => request,
@@ -111,6 +250,10 @@ fn route(method: &str, path: &str, body: &[u8]) -> (u16, &'static str, Vec<u8>) 
                         "events": runtime.events,
                     }),
                 ),
+                Err(error @ UmpError::HandlerFailed(_)) => response(
+                    "502 Bad Gateway",
+                    json!({"error":{"message":error.to_string()}}),
+                ),
                 Err(error) => response(
                     "422 Unprocessable Content",
                     json!({"error":error.to_string()}),
@@ -121,7 +264,7 @@ fn route(method: &str, path: &str, body: &[u8]) -> (u16, &'static str, Vec<u8>) 
             "200 OK",
             json!({
                 "service":"UMP Rust reference runtime",
-                "endpoints":["GET /health", "GET /v1/protocol", "GET /v1/capabilities", "POST /v1/workflows/run"]
+                "endpoints":["GET /health", "GET /v1/protocol", "GET /v1/capabilities", "GET /v1/models", "POST /v1/workflows/run"]
             }),
         ),
         _ => response("404 Not Found", json!({"error":"not_found"})),

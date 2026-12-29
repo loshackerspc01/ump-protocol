@@ -5,11 +5,10 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    ports:
-      - "127.0.0.1:18082:8080"
-    network_mode: bridge
+    networks: [trainingmesh-inference]
     environment:
       UMP_BIND_ADDRESS: 0.0.0.0:8080
+      TRAINING_MESH_BASE_URL: ${TRAINING_MESH_BASE_URL:-http://mesh-inference:18000}
     restart: unless-stopped
     init: true
     read_only: true
@@ -22,3 +21,14 @@ services:
     mem_limit: 512m
     cpus: 1.0
     pids_limit: 64
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, http://127.0.0.1:8080/health]
+      interval: 15s
+      timeout: 3s
+      start_period: 10s
+      retries: 4
+
+networks:
+  trainingmesh-inference:
+    external: true
+    name: trainingmesh-inference
