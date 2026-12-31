@@ -555,7 +555,7 @@ mod tests {
                     &[("text", JsonType::String)],
                     &[("text", JsonType::String)],
                 ),
-                handler(|d| Ok(d)),
+                handler(Ok),
             )
             .unwrap();
         let tasks = vec![

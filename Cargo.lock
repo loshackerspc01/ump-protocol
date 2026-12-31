@@ -1295,6 +1295,7 @@ name = "ump-protocol"
 version = "0.1.0-dev.0"
 dependencies = [
  "reqwest",
+ "rustls",
  "serde",
  "serde_json",
 ]
